@@ -43,6 +43,18 @@ A **Load Balancer (LB)** distributes traffic across healthy stateless servers an
 | **Inspects** | TCP/UDP headers (IP + Port; can also pass or terminate TLS) | URL path (`/api/pay`), Headers, Cookies, JWT |
 | **Speed** | Ultra-fast, millions of connections/sec | Slightly higher CPU overhead (TLS termination + parsing) |
 | **Use Cases** | Raw TCP/WebSocket passthrough, extreme throughput | Path-based microservice routing, sticky sessions, A/B routing |
+| **Real-World Tools** | **AWS NLB**, **HAProxy (TCP mode)**, **Linux IPVS / LVS** | **AWS ALB**, **Nginx**, **Envoy**, **Cloudflare**, **Traefik** |
+
+### Real-World Infra: Who Uses L4 vs. L7 & Why?
+
+| Real-World System | Uses L4 or L7? | Why They Choose It |
+| :--- | :---: | :--- |
+| **WhatsApp / Discord / Slack** *(Chat & Voice)* | **L4** | Maintains millions of persistent **WebSocket / TCP / UDP** connections with ultra-low latency — no need to inspect HTTP headers on every packet. |
+| **Multiplayer Games & Zoom** *(Fortnite, WebRTC)* | **L4 (UDP)** | Real-time game/video streams use raw **UDP** (no HTTP at all!), where every millisecond counts. |
+| **Databases & Brokers** *(Postgres, Redis, Kafka)* | **L4 (TCP)** | Binary non-HTTP protocols (`5432`, `6379`, `9092`) only need fast, reliable TCP forwarding. |
+| **Netflix / Amazon / Uber APIs** *(Microservices)* | **L7** | Needs smart routing by URL (`/orders` vs. `/payments`), **JWT auth checks**, **Canary `5%` rollouts**, and per-route rate limiting. |
+
+> **FAANG Production Pattern (Using Both Together):** Large companies often stack them: **`Users -> L4 LB (NLB / Maglev)`** to absorb millions of raw TCP connections at wire speed -> **`L7 LB / API Gateway (Envoy / ALB)`** for smart HTTP/gRPC microservice routing!
 
 **Common Routing Algorithms:**
 - **Round Robin / Weighted Round Robin:** Simple default for uniform stateless servers.
