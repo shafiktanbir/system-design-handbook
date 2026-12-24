@@ -134,6 +134,16 @@ Peak Bandwidth = Peak RPS × Item Size
   - `Cache RAM Needed` = **`Daily Read Data ÷ 5`** *(e.g., `500M reads/day × 1 KB = 500 GB/day` -> `÷ 5` = **`100 GB RAM`**)*
 - **Storage Replication Overhead:** Remember to multiply logical storage by **`3x`** when estimating raw physical disk (for 3-way replication + indexes).
 
+### Backup, Replication & Blob (S3) Mental Math Cheat Note
+| What You're Sizing | Fast Mental Math Rule | Instant Example |
+| :--- | :--- | :--- |
+| **Live DB Physical Disk (Replication)** | **`Logical Storage × 3`** *(1 Primary + 2 Replicas across AZs)* | `10 TB` logical -> **`30 TB`** raw DB disk |
+| **DB Backups / Snapshots** | **`+ 1x` to `+ 2x` Logical** *(incremental + compressed snapshots stored in S3/Glacier)* | `10 TB` DB -> **`~10–20 TB`** backup storage |
+| **Blob / Media Uploads (S3)** | **WRITES ONLY:** `1M × 1 MB = 1 TB/day` · **`TB/day × 400 = TB/yr`** · **`TB/day × 2 = PB in 5 yrs`** | `5M × 2 MB = 10 TB/day` -> **`4 PB/yr`** |
+| **Multi-Resolution / Thumbnails** | **`Raw Media × 2` to `× 3`** *(original + thumbnails or `360p/720p/1080p` video renditions)* | `10 TB/day` raw -> **`~20–30 TB/day`** total |
+| **S3 Replication Trap** | **Do NOT multiply S3 cost by `3x`!** S3 already replicates across 3+ AZs internally (`99.999999999%` durability) | `100 TB` in S3 = billed for **`100 TB`** (not `300 TB`) |
+| **Quick S3 Monthly Cost** | **S3 Standard:** `~$23 / TB / month` · **S3 Glacier Archive:** `~$1–$4 / TB / month` | `100 TB` in S3 Standard ≈ **`$2,300 / month`** |
+
 ---
 
 ## 7. "When Do I Add Which Box?" — Numbers-to-Diagram Guide
