@@ -108,14 +108,26 @@ TB in 5 yrs  = Daily GB × 2          (since 2,000 GB = 2 TB)
 
 ---
 
-## 6. Bandwidth, Bits vs. Bytes & Cache RAM Sizing
+## 6. Ingress vs. Egress Bandwidth & Cache RAM Sizing
+
+> **Beginner Intuition (Why Bandwidth Matters):**
+> - **Ingress (IN):** Data flowing **INTO** your servers (**Peak Write RPS × Write Size** — users uploading messages, photos, videos).
+> - **Egress (OUT):** Data flowing **OUT OF** your servers (**Peak Read RPS × Read Size** — users downloading feeds, images, videos).
+> - **Why calculate it?** A standard server network card (NIC) tops out around **`1–10 Gbps`** (`~100 MB/s` to `1 GB/s`), and cloud egress bandwidth costs real money. Bandwidth immediately tells you whether network traffic is **trivial** (Chat: `10 MB/s` -> no CDN needed) or **server-melting** (Image Hosting: `60 GB/s` -> **CDN + S3 Pre-signed URLs mandatory!**).
+
+```mermaid
+flowchart LR
+    U["Users / Clients"]
+    SRV["Your Servers<br/>(NIC ceiling: 1-10 Gbps<br/>~100 MB/s - 1 GB/s)"]
+
+    U -->|"INGRESS (Writes IN)<br/>Peak Write RPS x Item Size"| SRV
+    SRV -->|"EGRESS (Reads OUT)<br/>Peak Read RPS x Item Size"| U
+```
 
 ```text
 Peak Bandwidth = Peak RPS × Item Size
 ```
 
-- **Ingress Bandwidth** uses **Peak Write RPS × Write Payload Size**.
-- **Egress Bandwidth** uses **Peak Read RPS × Read Payload Size**.
 - **Bytes to Bits (for Network NIC sizing):** Multiply `MB/sec` or `GB/sec` by **`8`** (or **`10`** including TCP/TLS/HTTP overhead) to get `Mbps` / `Gbps` (e.g., `60 GB/sec ≈ 480–600 Gbps` -> requires a CDN, far beyond a single `10–100 Gbps` server NIC).
 - **80/20 Cache RAM Sizing Rule (`÷ 5`):** Cache the hottest **20%** of daily read data:
   - `Daily Read Data` = `Daily Reads × Item Size`
@@ -124,7 +136,25 @@ Peak Bandwidth = Peak RPS × Item Size
 
 ---
 
-## 7. Single-Node Hardware Ceilings & Latency Numbers
+## 7. "When Do I Add Which Box?" — Numbers-to-Diagram Guide
+
+Your 4 BotE numbers (`Write RPS`, `Read RPS`, `Storage`, `Bandwidth`) directly tell you which boxes belong on your architecture diagram:
+
+| Box / Component | Exact Trigger (When You NEED It) | When You Do NOT Need It |
+| :--- | :--- | :--- |
+| **Single SQL Primary** *(on Block Storage / EBS / NVMe)* | Default starting point for structured data, ACID transactions, and **`≤ 1k–5k peak writes/sec`** | Never put multi-MB images/videos inside SQL rows |
+| **DB Replication (Primary + Read Replicas)** | **Always** add 1 Standby replica for **High Availability (failover)**; add Read Replicas when **Read RPS > 1k–5k** (up to `~5k–20k` reads/replica) | Doesn't fix high **Write RPS** (all writes still hit the single primary) |
+| **Redis Cache (Single Node)** | **Peak Read RPS is `5k–50k/sec`** (or hot keys hammer the DB) and hot working set fits in **`25–100 GB` RAM** | Overkill if Peak Read RPS is `< 500` and DB latency is already `< 10ms` |
+| **Redis Cluster (Sharded Cache)** | **Peak Read RPS > `50k–100k/sec`** OR hot cache RAM needed exceeds **`~100 GB`** | Don't complicate with a cluster if 1 primary + 1 replica Redis handles it |
+| **Sharded DB / Wide-Column NoSQL** | **ONLY when Peak Write RPS > `1k–5k/sec`** (e.g., Chat at `10k writes/s`) OR logical storage exceeds **multi-TB** on one machine | **Never shard** if Peak Write RPS is `300` and storage is `4 TB/yr`! |
+| **Object Storage (S3 / GCS)** | Storing unstructured binary files (**images, videos, PDFs, backups**) — infinitely scalable & cheap | Not for low-latency random-access database rows |
+| **Block Storage (AWS EBS / Local NVMe)** | Underlying raw disk attached to **VMs and Databases** (Postgres, Kafka brokers) needing fast random I/O | Not served directly to end-user browsers (use S3 + CDN instead) |
+| **CDN (CloudFront / Cloudflare)** | **Peak Egress Bandwidth is in `GB/sec`**, heavy static media (images/video/JS), or global users needing low latency | Not needed for small dynamic JSON APIs (`< 50 MB/s` egress) or private user-specific writes |
+| **Message Queue (Kafka / SQS)** | Slow writes (`> 200ms`), fan-out (1 post -> 10k followers), traffic spikes, or flaky 3rd-party APIs (email/PSP) | Not needed for simple synchronous CRUD that finishes in `< 20ms` |
+
+---
+
+## 8. Single-Node Hardware Ceilings & Latency Numbers
 
 ```mermaid
 flowchart TD
