@@ -313,7 +313,7 @@
       document.querySelectorAll(".mermaid").forEach(function (el) {
         if (el.dataset.source) {
           el.removeAttribute("data-processed");
-          el.textContent = el.dataset.source;
+          el.innerHTML = decodeURIComponent(el.dataset.source);
         }
       });
       mermaid.run({ querySelector: ".mermaid" });
@@ -351,7 +351,13 @@
         renderer: {
           code: function (code, lang) {
             if (lang === "mermaid") {
-              return '<div class="mermaid">' + code + "</div>";
+              return (
+                '<div class="mermaid" data-source="' +
+                encodeURIComponent(code) +
+                '">' +
+                code +
+                "</div>"
+              );
             }
             return this.origin.code.apply(this, arguments);
           },
@@ -361,11 +367,6 @@
         function (hook) {
           hook.doneEach(function () {
             if (typeof mermaid === "undefined") return;
-            document.querySelectorAll(".mermaid").forEach(function (el) {
-              if (!el.dataset.source) {
-                el.dataset.source = el.textContent;
-              }
-            });
             mermaid.run({ querySelector: ".mermaid" });
           });
         },

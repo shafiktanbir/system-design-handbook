@@ -9,17 +9,26 @@ An interview framework keeps you from jumping straight into database schemas or 
 > **Why `RESHADED`?** It is the most widely recognized, pronounceable (*"re-shaded"*) system design interview framework — it naturally covers BotE Estimation, Failure Evaluation, and the Deep Dive without awkward letter strings.
 
 ```mermaid
-flowchart LR
-    R["1. R - Requirements<br/>(5 min)<br/>Scope & CAP choice"]
-    E["2. E - Estimation<br/>(4 min)<br/>BotE RPS & Storage"]
-    S["3. S - Storage Schema<br/>(5 min)<br/>Entities & Indexes"]
-    H["4. H - High-Level Design<br/>(8 min)<br/>Core boxes & flow"]
-    A["5. A - APIs<br/>(4 min)<br/>REST / gRPC contracts"]
-    D1["6. D - Detailed Design<br/>(8 min)<br/>5-stage scaling"]
-    EV["7. E - Evaluation<br/>(6 min)<br/>Failures & Trade-offs"]
-    D2["8. D - Distinctive Deep Dive<br/>(5 min)<br/>1-2 hardest bottlenecks"]
+flowchart TD
+    subgraph P1["First Half: Scope, Numbers & Core Architecture (22 min)"]
+        direction LR
+        R["1. R - Requirements<br/>(5 min)<br/>Scope & CAP choice"]
+        E["2. E - Estimation<br/>(4 min)<br/>BotE RPS & Storage"]
+        S["3. S - Storage Schema<br/>(5 min)<br/>Entities & Indexes"]
+        H["4. H - High-Level Design<br/>(8 min)<br/>Core boxes & buy-in"]
+        R --> E --> S --> H
+    end
 
-    R --> E --> S --> H --> A --> D1 --> EV --> D2
+    subgraph P2["Second Half: APIs, Scaling, Failures & Deep Dive (23 min)"]
+        direction LR
+        A["5. A - APIs<br/>(4 min)<br/>REST / gRPC contracts"]
+        D1["6. D - Detailed Design<br/>(8 min)<br/>5-stage scaling"]
+        EV["7. E - Evaluation<br/>(6 min)<br/>Failures & Trade-offs"]
+        D2["8. D - Distinctive Deep Dive<br/>(5 min)<br/>1-2 hardest bottlenecks"]
+        A --> D1 --> EV --> D2
+    end
+
+    P1 --> P2
 ```
 
 | Letter | Step | What You Actually Do | Target Time (45m) |
