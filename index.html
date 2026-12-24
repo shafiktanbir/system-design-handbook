@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Design &amp; BotE Handbook</title>
+  <meta
+    name="description"
+    content="Principal Engineer System Design &amp; Back-of-the-Envelope (BotE) Mental Math Handbook"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css"
+  />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-sidebar: #f8fafc;
+      --bg-code: #f1f5f9;
+      --bg-callout: #f0f9ff;
+      --bg-warn: #fffbeb;
+      --bg-table-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --warn-border: #d97706;
+      --code-text: #0f172a;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-sidebar: #0f172a;
+      --bg-code: #1e293b;
+      --bg-callout: #0c1f38;
+      --bg-warn: #271c09;
+      --bg-table-alt: #111c33;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --warn-border: #f59e0b;
+      --code-text: #f8fafc;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter,
+        Oxygen, Ubuntu, Cantarell, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .sidebar {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .sidebar .app-name-link {
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .sidebar ul li a {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .sidebar ul li a:hover,
+    .sidebar ul li.active > a {
+      color: var(--accent);
+      border-right-color: var(--accent);
+    }
+
+    .sidebar-toggle {
+      background-color: transparent;
+    }
+
+    .sidebar-toggle span {
+      background-color: var(--accent);
+    }
+
+    .search {
+      border-bottom: 1px solid var(--border) !important;
+    }
+
+    .search input {
+      background-color: var(--bg) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 6px;
+      padding: 6px 10px !important;
+    }
+
+    .search .matching-post {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search .results-panel {
+      background-color: var(--bg-sidebar);
+    }
+
+    .markdown-section {
+      max-width: 880px;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .markdown-section h1,
+    .markdown-section h2,
+    .markdown-section h3,
+    .markdown-section h4,
+    .markdown-section strong {
+      color: var(--text);
+    }
+
+    .markdown-section h1,
+    .markdown-section h2 {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35em;
+    }
+
+    .markdown-section a {
+      color: var(--accent);
+    }
+
+    .markdown-section hr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .markdown-section code {
+      background-color: var(--bg-code);
+      color: var(--accent);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.88em;
+    }
+
+    .markdown-section pre,
+    .markdown-section pre > code {
+      background-color: var(--bg-code);
+      color: var(--code-text);
+      border-radius: 8px;
+    }
+
+    .markdown-section pre {
+      border: 1px solid var(--border);
+    }
+
+    .markdown-section blockquote {
+      background-color: var(--bg-callout);
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 1.2em 0;
+    }
+
+    .markdown-section p.tip {
+      background-color: var(--bg-warn);
+      border-left: 4px solid var(--warn-border);
+      color: var(--text);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .markdown-section p.warn {
+      background-color: var(--bg-callout);
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .markdown-section table {
+      display: table;
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.2em 0;
+      font-size: 0.94rem;
+    }
+
+    .markdown-section tr {
+      background-color: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .markdown-section tr:nth-child(2n) {
+      background-color: var(--bg-table-alt);
+    }
+
+    .markdown-section th,
+    .markdown-section td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .markdown-section th {
+      background-color: var(--bg-sidebar);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .markdown-section details {
+      background-color: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 1em 0;
+    }
+
+    .markdown-section details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .markdown-section details[open] summary {
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 999;
+      background-color: var(--bg-sidebar);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .docsify-copy-code-button {
+      background: var(--accent) !important;
+      color: #0b1120 !important;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .markdown-section {
+        padding: 20px 16px 60px;
+      }
+      .markdown-section table {
+        display: block;
+        overflow-x: auto;
+      }
+      .theme-toggle {
+        top: 10px;
+        right: 12px;
+        padding: 5px 11px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button
+    id="theme-toggle"
+    class="theme-toggle"
+    type="button"
+    aria-label="Toggle dark or light theme"
+  >
+    Light Mode
+  </button>
+  <div id="app">Loading handbook...</div>
+
+  <script>
+    (function () {
+      var saved = localStorage.getItem("sd-handbook-theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+      var btn = document.getElementById("theme-toggle");
+      function syncLabel(theme) {
+        btn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      }
+      syncLabel(saved);
+      btn.addEventListener("click", function () {
+        var current = document.documentElement.getAttribute("data-theme");
+        var next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("sd-handbook-theme", next);
+        syncLabel(next);
+      });
+    })();
+
+    window.$docsify = {
+      name: "System Design Handbook",
+      repo: "",
+      loadSidebar: true,
+      subMaxLevel: 3,
+      auto2top: true,
+      relativePath: true,
+      search: {
+        maxAge: 86400000,
+        paths: "auto",
+        placeholder: "Search notes, shortcuts, traps...",
+        noData: "No matching notes found.",
+        depth: 4,
+      },
+      copyCode: {
+        buttonText: "Copy",
+        errorText: "Error",
+        successText: "Copied",
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@2/dist/docsify-copy-code.min.js"></script>
+</body>
+</html>

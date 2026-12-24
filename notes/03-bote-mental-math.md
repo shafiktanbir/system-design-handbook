@@ -1,0 +1,116 @@
+# 03. Back-of-the-Envelope (BotE) Mental Math System
+
+> **Core Philosophy:** BotE is **NOT** exact math — it is a **bucket-sorting test** to pick architecture components.
+> - **Never** use a calculator.
+> - **Never** divide by `86,400`.
+> - **Round aggressively to base 10** (`1,000`, not `1,024`).
+
+If your math lands at `2,000 RPS` vs. `2,314 RPS`, your architecture decision is 100% identical. Speed and zero-error order-of-magnitude accuracy beat false precision every time.
+
+---
+
+## 1. Stopping Zero-Counting Confusion (3-Zero Blocks)
+
+If you grew up switching between **South Asian Lakh/Crore** and **Western K/M/B**, counting zeros one by one under interview pressure causes instant 10x errors. Lock in **3-Zero Blocks**:
+
+| Unit Block | Zeros | Standard Number | South Asian Equivalent |
+| :--- | :--- | :--- | :--- |
+| **1 Thousand (`K`)** | **3 zeros** | `1,000` | `1 Thousand` |
+| **1 Million (`M`)** | **6 zeros** | `1,000,000` | **`10 Lakh`** |
+| **1 Billion (`B`)** | **9 zeros** | `1,000,000,000` | **`100 Crore`** |
+
+> **Rule:** Never count zeros one by one. Read the **number + unit block** directly (e.g., say `"50 Million"`, never `"five followed by seven zeros"`).
+
+---
+
+## 2. Non-Negotiable Rounding Constants
+
+Memorize these three constants and never deviate:
+
+| Constant | Exact Value (Ignore!) | BotE Value (Always Use) | Why |
+| :--- | :--- | :--- | :--- |
+| **Seconds per day** | ~~86,400~~ | **`100,000 seconds` (`10^5`)** | Turns daily volume into RPS by dropping 5 zeros |
+| **Days per year** | ~~365~~ | **`400 days`** | Clean multiplier with built-in ~10% safety headroom |
+| **Peak multiplier** | varies | **`3x–5x average`** (**`10x`** for flash sales / breaking news) | Systems fail at peak, not at 24-hour average |
+
+---
+
+## 3. The No-Zero RPS Shortcut (Reads AND Writes)
+
+This shortcut works **identically for BOTH Reads and Writes**. Because `1 Million / 100,000 = 10`:
+
+| Daily Volume Unit | Formula | Mental Trick | Examples |
+| :--- | :--- | :--- | :--- |
+| **Millions / day** | **`Millions/day x 10 = Average RPS`** | Stick **one `0`** onto the Millions number | `20M/day -> 200 RPS`<br>`500M/day -> 5,000 RPS` |
+| **Billions / day** | **`Billions/day x 10,000 = Average RPS`** | Multiply Billions number by `10,000` | `1B/day -> 10,000 RPS`<br>`2B/day -> 20,000 RPS` |
+
+### Peak RPS Rule (Zero-Protection Method)
+```text
+Peak RPS = Average RPS x Peak Multiplier
+```
+- **Multiply the front digits first**, then **copy the exact same number of zeros over** so no extra zeros slip in.
+- Example: `100 x 3` -> front digits `1 x 3 = 3`, copy two zeros -> **`300`** (NOT `3,000`).
+- Example: `5,000 x 3` -> front digits `5 x 3 = 15`, copy three zeros -> **`15,000`**.
+
+---
+
+## 4. The Zero-Math Storage Pairing Cheat Codes
+
+Only plug **WRITE volume** into storage calculations! Pair the count unit with the item size directly — zero long multiplication required:
+
+| Count Unit | × | Item Size | = | Daily Storage |
+| :--- | :-: | :--- | :-: | :--- |
+| **`1 Million`** | × | **`1 Byte`** | = | **`1 MB`** |
+| **`1 Million`** | × | **`1 KB`** | = | **`1 GB`** |
+| **`1 Million`** | × | **`1 MB`** | = | **`1 TB`** |
+| **`1 Billion`** | × | **`1 KB`** | = | **`1 TB`** |
+
+**Quick Examples:**
+- `50M posts/day × 2 KB` = `(50 × 2) × (1M × 1 KB)` = `100 × 1 GB` = **`100 GB/day`**
+- `10M records/day × 1 KB` = `10 × 1 GB` = **`10 GB/day`**
+- `5M images/day × 2 MB` = `(5 × 2) × (1M × 1 MB)` = `10 × 1 TB` = **`10 TB/day`**
+
+---
+
+## 5. Fast `GB/day -> TB/year` Shortcut
+
+Since `1 year = 400 days` and `1 TB = 1,000 GB`:
+
+```text
+TB/year = GB/day × (400 / 1,000) = GB/day × 4 / 10
+```
+
+> **Mental Trick:** Multiply daily `GB` by **`4`**, then **drop one zero**.
+
+| Daily Storage | Step 1 (`× 4`) | Step 2 (Drop 1 Zero) | Yearly Storage |
+| :--- | :--- | :--- | :--- |
+| `10 GB/day` | `10 × 4 = 40` | Drop one zero | **`4 TB/year`** |
+| `100 GB/day` | `100 × 4 = 400` | Drop one zero | **`40 TB/year`** |
+| `250 GB/day` | `250 × 4 = 1,000` | Drop one zero | **`100 TB/year`** |
+
+---
+
+## 6. Bandwidth Formula
+
+```text
+Peak Bandwidth = Peak RPS × Item Size
+```
+
+- **Ingress Bandwidth** uses **Peak Write RPS × Write Payload Size**.
+- **Egress Bandwidth** uses **Peak Read RPS × Read Payload Size**.
+- Pair units cleanly:
+  - `1,000 RPS × 1 KB = 1 MB/sec`
+  - `1,000 RPS × 1 MB = 1 GB/sec`
+
+---
+
+## 7. Single-Node Hardware Ceilings (Architecture Decision Buckets)
+
+Once you have your Peak RPS, drop it into a bucket to decide what boxes you actually need:
+
+| Component | Single-Node Ceiling | Decision When Exceeded |
+| :--- | :--- | :--- |
+| **Single SQL DB Primary** | **`~1,000 to 5,000 writes/sec`** | Add async write buffering (Queue), switch to write-optimized NoSQL, or Shard |
+| **Single In-Memory Cache (Redis)** | **`~50,000 to 100,000 ops/sec`** | Add Redis Cluster / horizontal cache sharding + CDN at the edge |
+
+> **Remember:** If your Peak Write RPS is `300`, a single SQL primary handles it effortlessly — **do not shard it!** If your Peak Read RPS is `15,000`, a single SQL DB will struggle, while a **single Redis node** (`50k–100k ops/sec`) absorbs it with massive headroom.

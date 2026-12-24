@@ -1,0 +1,82 @@
+# 01. Core System Design Fundamentals
+
+> **Definition:** System design is managing trade-offs when resources are finite and components inevitably fail.
+
+A Principal Engineer does not draw a 20-box diagram on minute one. Every component introduces latency, operational cost, failure modes, and consistency headaches. You earn every box with numbers or a concrete failure scenario.
+
+---
+
+## The 4 Pillars of System Design
+
+### 1. Scalability
+How a system handles growing load (traffic, data volume, or team complexity) without degrading latency or correctness.
+
+| Dimension | Vertical Scaling (Scale Up) | Horizontal Scaling (Scale Out) |
+| :--- | :--- | :--- |
+| **Mechanism** | Bigger CPU, more RAM, faster NVMe on one machine | Add more commodity machines behind a load balancer |
+| **Complexity** | Low — no code or architecture changes | Higher — requires stateless apps, coordination, partitioning |
+| **Ceiling** | Hard hardware limit + single point of failure (SPOF) | Near-linear scaling with no single hardware ceiling |
+| **When to use first** | Early stage, primary SQL DB before sharding | Stateless API servers, workers, read replicas |
+
+### 2. Consistency vs. Availability (CAP Theorem)
+During a **network partition** (`P`) or node crash — which is guaranteed to happen in distributed systems — you must choose between:
+
+- **Consistency (`CP`):** Every read receives the most recent write or returns an error. Prefer when stale data causes financial or correctness bugs (bank ledgers, seat inventory, double-spend prevention).
+- **Availability (`AP`):** Every request receives a non-error response, even if it may be slightly stale. Prefer when uptime matters more than instant global convergence (social feeds, product views, analytics counters).
+
+> **Interview Habit:** Never say "we need both CP and AP." Explicitly name which endpoints require strong consistency (e.g., checkout/deduct inventory) and which tolerate eventual consistency (e.g., view counts, news feeds).
+
+### 3. Reliability & Fault Tolerance
+Assume every dependency will slow down, time out, or crash. Build blast-radius containment into the design:
+
+| Pattern | What It Protects Against | Core Rule |
+| :--- | :--- | :--- |
+| **Rate Limiting** | Traffic spikes, abusive clients, noisy neighbors | Shed load at the edge (LB / API Gateway) before it hits DBs |
+| **Retries (+ Jitter & Backoff)** | Transient network blips or brief restarts | Only retry idempotent operations; cap attempts to avoid retry storms |
+| **Circuit Breakers** | Cascading failures from a slow/down downstream service | Trip open after error threshold; fail fast or serve fallback |
+| **Dead Letter Queues (DLQ)** | Poison-pill messages blocking async workers | Move repeatedly failing jobs to DLQ for inspection and replay |
+
+### 4. Communication Patterns
+Choose the communication style based on whether the caller needs an answer right now:
+
+| Style | Best For | Examples |
+| :--- | :--- | :--- |
+| **Synchronous (Request-Response)** | Immediate user feedback, strict validation, low-latency reads | REST / gRPC / GraphQL for login, balance check, URL redirect |
+| **Asynchronous (Message Queues)** | Heavy compute, fan-out writes, slow/flaky third-party APIs | Kafka / RabbitMQ / SQS for email sending, video transcoding, feed fan-out, webhook delivery |
+
+---
+
+## The Golden Rule
+
+> **Golden Rule:** *"Never add a box without a bottleneck."*
+
+Start with the simplest architecture that works, then evolve strictly in response to measured or calculated ceilings.
+
+---
+
+## The 5-Stage Growth Progression
+
+```text
+Stage 1: Client -> API Server -> Database
+Stage 2: Client -> CDN / Load Balancer -> Stateless API Servers -> Database
+Stage 3: ... + Redis Cache (hot reads) + Connection Pooling
+Stage 4: ... + Message Queue + Background Workers (slow writes / 3rd-party calls)
+Stage 5: ... + Database Scaling (Read Replicas first -> Sharding last)
+```
+
+| Stage | Architecture Addition | Exact Bottleneck That Triggers It | What to Exhaust First |
+| :--- | :--- | :--- | :--- |
+| **1. Baseline** | `Client -> API Server -> Database` | Initial launch / baseline correctness | **Exhaust indexing & pagination first** before adding any new infrastructure |
+| **2. Edge & Horizontal Compute** | **Load Balancer** (stateless horizontal scaling + rate limiting) & **CDN** (static assets) | Single API server CPU/memory ceiling, SPOF, or heavy static media egress | Make API servers strictly stateless (move sessions out of app memory) |
+| **3. Read Acceleration** | **Cache (Redis)** for hot reads & **Connection Pooling** (e.g., PgBouncer) | High Read RPS hammering the DB or too many open DB connections | Cache hot keys with TTL/invalidation strategy; pool connections before scaling DB |
+| **4. Async Decoupling** | **Message Queue + Background Workers** | Slow writes, fan-out workloads, or flaky third-party APIs blocking HTTP threads | Return `202 Accepted` quickly; add idempotency keys and DLQs on workers |
+| **5. Scale Database Last** | **Read Replicas** first; **Sharding** last | Read replicas when cache misses still overwhelm primary reads; **Sharding only when write RPS or storage ceilings force it** | Vertical scale + archiving + read replicas before paying the complexity tax of sharding |
+
+---
+
+## Quick Architecture Gut-Check
+
+Before drawing any box on the whiteboard, ask yourself:
+1. **What exact number (RPS, GB/day, MB/sec) or failure mode forces this box?**
+2. **What breaks if this box goes down?**
+3. **Is there a simpler stage earlier in the 5-stage ladder that solves this?**
