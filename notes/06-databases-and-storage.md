@@ -106,6 +106,17 @@ Only shard when **Write RPS (> 1k–5k/sec)** or **Storage (multiple TBs)** exce
 2. **Cross-Shard Joins:** Joins across shards are slow and painful. **Fix:** Denormalize read views or aggregate in the application layer.
 3. **Resharding:** Moving data between live shards requires dual-writes and background backfill.
 
+### Real-World Production DB Setups (How Companies Wire Them & Why)
+
+| Company / System | Exact DB Architecture & Setup | What Problem It Solved & Why They Chose It |
+| :--- | :--- | :--- |
+| **Stripe / Banking / SaaS** | **PostgreSQL** (`1 Primary + 1 Sync Standby + Read Replicas` + **PgBouncer**) -> sharded by `account_id` only at massive scale | **Problem:** Zero lost money, zero double-charges, strict ACID ledgers. **Why:** Single-leader Postgres gives bulletproof transactions; PgBouncer prevents thousands of API servers from exhausting DB connections. |
+| **Instagram** | **Sharded PostgreSQL** (thousands of logical shards mapped to physical Postgres nodes using custom 64-bit IDs) + **Redis** + **S3/CDN** | **Problem:** Billions of photos & likes outgrew 1 Postgres server. **Why:** Kept SQL reliability & simple schema while scaling writes/storage horizontally across logical shards; images live in Blob/CDN, never in Postgres. |
+| **Slack / YouTube / Shopify** | **Sharded MySQL via Vitess** (or **PostgreSQL via Citus**) — automated shard routing, connection pooling, and online resharding | **Problem:** Needed horizontal write scaling for millions of workspaces/stores without rewriting all SQL queries. **Why:** Vitess/Citus acts as a smart proxy that hides sharding complexity from app code. |
+| **Discord / WhatsApp** *(Chat)* | **ScyllaDB / Cassandra** (`Leaderless`, `Replication Factor = 3`, partitioned by `(channel_id, bucket)`, LSM-Tree) | **Problem:** Trillions of chat messages (`10k–1M+ writes/sec`) — B-Tree SQL couldn't keep up with random write I/O. **Why:** LSM-Tree sequential writes + built-in leaderless sharding absorb massive message bursts with low P99 latency. |
+| **Amazon Cart / Uber Trips** | **Amazon DynamoDB** (managed Key-Value / Wide-Column, auto-sharded by partition key + **DAX/Redis**) | **Problem:** Black Friday / rush-hour spikes where downtime = lost revenue. **Why:** Serverless auto-scaling, single-digit ms latency, and `RF=3` multi-AZ replication with zero DBA ops. |
+| **Airbnb / E-Commerce Search** | **PostgreSQL (Source of Truth)** -> **CDC (Debezium + Kafka)** -> **Elasticsearch** | **Problem:** SQL `LIKE '%wifi pool%'` melts the DB under full-text + geo + filter queries. **Why:** Keep writes safe in Postgres and sync asynchronously into Elasticsearch's Inverted Index for `<50ms` search & facets. |
+
 ---
 
 ## 6. SQL Isolation Levels, Search, Geo-Indexing & Media Uploads
