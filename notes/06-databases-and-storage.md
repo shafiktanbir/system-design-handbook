@@ -96,21 +96,52 @@ An index is a sorted lookup structure (usually a B-Tree) that turns a slow `O(N)
 
 ---
 
-## 5. Partitioning & Sharding (Scale DB Last!)
+## 5. Partitioning vs. Sharding (Scale DB Last!)
 
-Only shard when **Write RPS (> 1k–5k/sec)** or **Storage (multiple TBs)** exceeds a single primary!
+> **Plain-English Difference (Never Confuse Them Again!):**
+> - **Partitioning** = Splitting a large table into smaller pieces **inside the SAME database server** (by columns or by date/range).
+> - **Sharding** = **Horizontal Partitioning across MULTIPLE separate database servers** (each shard has its own CPU, RAM, and disk).
+> - *Rule:* **All sharding is horizontal partitioning, but not all partitioning is sharding!**
 
-- **Vertical Partitioning:** Split a wide table by columns (e.g., move bulky `profile_bio` or `blob` into a separate table).
-- **Horizontal Sharding:** Split rows across multiple DB machines using a **Shard Key**.
+### Side-by-Side Comparison: Vertical Partitioning vs. Table Partitioning vs. Horizontal Sharding
+
+| Dimension | Vertical Partitioning *(Split Columns)* | Table Partitioning *(1 DB, Split Rows)* | Horizontal Sharding *(Multi-DB, Split Rows)* |
+| :--- | :--- | :--- | :--- |
+| **What Gets Split?** | Columns into separate tables (`users_core` vs. `users_profile`) or tables into separate service DBs (`orders_db`, `users_db`) | Rows into child tables on the **same DB** (e.g., `orders_2025`, `orders_2026`) | Rows across **separate DB servers** (`Shard 1`, `Shard 2`, `Shard 3`) using a **Shard Key** |
+| **Exact Industry Timing (When to Do It)** | **Early–Mid Stage:** Wide rows bloat RAM buffer pool, or splitting a monolith into microservices | **Mid Stage (`100M+` rows / `500 GB+`):** Indexes slow down & deleting old data (`DELETE`) causes lock/vacuum storms | **Late Stage ONLY:** Peak Write RPS **`> 1k–5k/sec`** OR storage exceeds **multi-TB** on 1 machine |
+| **How Industries Do It** | Move bulky/cold columns (`bio`, `settings_json`, `blobs`) out of hot login/auth tables; or split by domain (`payments_db`) | PostgreSQL `PARTITION BY RANGE (created_at)` — dropping 1-year-old data becomes an instant `DROP TABLE orders_2024` | Route via **Shard Key** (`user_id`, `tenant_id`, `channel_id`) using **Vitess** (MySQL), **Citus** (Postgres), or app-level router |
+| **Why It Wins** | Keeps hot rows tiny so **10x more rows fit in RAM**; zero distributed complexity | Faster B-Tree indexes (smaller partitions) + instant archiving with **full single-DB ACID** | True **horizontal write scaling** & unlimited storage across `N` independent machines |
+| **Senior Trade-Offs (What Hurts)** | Needs a `JOIN` (or extra query) when you actually need both hot + cold columns; still bounded by 1 DB's write ceiling | Still **1 machine's CPU/write ceiling** (doesn't scale writes past 1 primary!) | **No cross-shard JOINs**, no cross-shard ACID transactions, hot-key skew, and painful live resharding |
+
+### Horizontal Sharding Architecture (How Requests Reach the Right Shard)
+
+```mermaid
+flowchart TD
+    APP["Stateless API Servers"]
+    ROUTER["Shard Router / Proxy<br/>(Vitess / Citus / App Hash Ring)<br/>Shard Key: user_id or tenant_id"]
+    S1["Shard 1 (DB Server A)<br/>Users 0% - 33%<br/>Primary + Read Replica"]
+    S2["Shard 2 (DB Server B)<br/>Users 34% - 66%<br/>Primary + Read Replica"]
+    S3["Shard 3 (DB Server C)<br/>Users 67% - 100%<br/>Primary + Read Replica"]
+
+    APP -->|"Query with user_id=42"| ROUTER
+    ROUTER -->|"hash(42) -> Shard 1"| S1
+    ROUTER -->|"hash(88) -> Shard 2"| S2
+    ROUTER -->|"hash(19) -> Shard 3"| S3
+```
+
+**3 Common Sharding Strategies:**
+1. **Hash / Consistent Hashing (Default):** `hash(user_id)` spreads writes evenly across shards (great for uniform load, bad for range scans across users).
+2. **Range-Based:** `user_id 1–10M -> Shard 1`, `10M–20M -> Shard 2` (easy range queries, **risk:** newest shard gets 90% of active traffic = hot spot!).
+3. **Directory / Lookup Table:** A small cached table maps `tenant_id -> shard_id` (flexible for moving giant enterprise customers to dedicated shards, e.g. Slack/Shopify).
 
 ### Consistent Hashing (Why Modulo `% N` Fails)
 - If you shard with `hash(user_id) % 4`, adding a 5th server (`% 5`) forces **~80% of keys to move**!
 - **Consistent Hashing** places servers and keys on a virtual hash ring (`0` to `2^32 - 1`). Adding/removing a node only moves **`1/N`** of keys. Use **Virtual Nodes (vnodes)** so load stays evenly balanced across machines.
 
-### Classic Sharding Traps (Always Mention in Interviews!)
+### Classic Sharding Trade-Offs & Traps (Always Mention in Interviews!)
 1. **Hot Keys / Celebrity Problem:** Sharding tweets by `user_id` melts the single shard hosting a celebrity with 100M followers. **Fix:** Append a random salt/suffix (`celebrity_id_0..9`) or serve celebrity reads from a dedicated cache tier.
-2. **Cross-Shard Joins:** Joins across shards are slow and painful. **Fix:** Denormalize read views or aggregate in the application layer.
-3. **Resharding:** Moving data between live shards requires dual-writes and background backfill.
+2. **Cross-Shard Joins & Transactions:** SQL `JOIN`s and ACID transactions across two different servers are slow and fragile. **Fix:** Pick a shard key that keeps related data together (e.g., shard e-commerce by `user_id` so a user's profile + orders live on the **same shard**), or denormalize/use Sagas.
+3. **Resharding Pain:** Moving live data from 4 shards to 8 shards requires dual-writes, background backfill, and careful cutover (tools like **Vitess** automate this).
 
 ### Real-World Production DB Setups (How Companies Wire Them & Why)
 
