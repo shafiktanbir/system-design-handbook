@@ -1,4 +1,5 @@
 * [Home & 30-Second Cheat Sheet](/)
+* [00. Start Here (Beginners Guide)](/notes/00-start-here-for-beginners.md)
 
 * **Part 1: Mindset & Mental Math**
   * [01. Core Fundamentals](/notes/01-core-fundamentals.md)

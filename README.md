@@ -1,6 +1,8 @@
 # System Design & BotE Mental Math Handbook
 
-A fast, searchable personal reference for **Principal-level System Design** and **zero-calculator Back-of-the-Envelope (BotE)** estimation.
+A fast, visual, searchable personal reference taking you from **Absolute Beginner -> Senior -> FAANG / MAANG** System Design & zero-calculator Back-of-the-Envelope (BotE) estimation.
+
+> **New to System Design?** Don't start with the cheat sheet below yet! Read **[00. Start Here: Absolute Beginner's Visual Guide](/notes/00-start-here-for-beginners.md)** first (5-minute Restaurant Analogy + Replication vs. Sharding visuals + 3-Pass Study Plan).
 
 > **Core Mindset:** System design is managing trade-offs when resources are finite and components inevitably fail. Never add a box without a bottleneck.
 
