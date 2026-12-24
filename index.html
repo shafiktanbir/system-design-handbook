@@ -303,12 +303,20 @@
       name: "System Design Handbook",
       repo: "",
       loadSidebar: true,
+      alias: {
+        "/.*/_sidebar.md": "/_sidebar.md",
+      },
       subMaxLevel: 3,
       auto2top: true,
-      relativePath: true,
       search: {
         maxAge: 86400000,
-        paths: "auto",
+        paths: [
+          "/",
+          "/notes/01-core-fundamentals",
+          "/notes/02-interview-frameworks",
+          "/notes/03-bote-mental-math",
+          "/notes/04-worked-examples-and-traps",
+        ],
         placeholder: "Search notes, shortcuts, traps...",
         noData: "No matching notes found.",
         depth: 4,

@@ -25,7 +25,7 @@ A fast, searchable personal reference for **Principal-level System Design** and 
 
 ## Chapters
 
-1. **[01. Core System Design Fundamentals](notes/01-core-fundamentals.md)** — The 4 Pillars, CAP trade-offs, and the 5-stage bottleneck-driven growth progression.
-2. **[02. Standard Industry Frameworks & Mnemonics](notes/02-interview-frameworks.md)** — Side-by-side comparison of `R-C-A-D-S-F-T`, `RESHADED`, `PEDALS`, `RADIO`, and Alex Xu's 4-Step Framework.
-3. **[03. Back-of-the-Envelope (BotE) Mental Math System](notes/03-bote-mental-math.md)** — 3-Zero Blocks (Lakh/Crore to K/M/B), No-Zero RPS shortcuts, Storage Pairing cheat codes, and Hardware Ceilings.
-4. **[04. Worked Examples & Personal Mistake Checklist](notes/04-worked-examples-and-traps.md)** — Common traps to avoid, 2 fully worked examples (Social Posts & URL Shortener), and 3 self-test drills with collapsible answers.
+1. **[01. Core System Design Fundamentals](/notes/01-core-fundamentals.md)** — The 4 Pillars, CAP trade-offs, and the 5-stage bottleneck-driven growth progression.
+2. **[02. Standard Industry Frameworks & Mnemonics](/notes/02-interview-frameworks.md)** — Side-by-side comparison of `R-C-A-D-S-F-T`, `RESHADED`, `PEDALS`, `RADIO`, and Alex Xu's 4-Step Framework.
+3. **[03. Back-of-the-Envelope (BotE) Mental Math System](/notes/03-bote-mental-math.md)** — 3-Zero Blocks (Lakh/Crore to K/M/B), No-Zero RPS shortcuts, Storage Pairing cheat codes, and Hardware Ceilings.
+4. **[04. Worked Examples & Personal Mistake Checklist](/notes/04-worked-examples-and-traps.md)** — Common traps to avoid, 2 fully worked examples (Social Posts & URL Shortener), and 3 self-test drills with collapsible answers.
