@@ -80,6 +80,12 @@ An index is a sorted lookup structure (usually a B-Tree) that turns a slow `O(N)
 - **Standard Production Default (`N = 3`):** **`1 Primary + 2 Replicas`** across **3 Availability Zones (AZs)** — survives an entire AZ outage and allows quorum voting (`2/3`).
 - **High-Read Scaling:** Add **Read Replicas** (`2, 3, 5+`) as Read RPS grows (`~5k–20k reads/s` per indexed SQL replica), **after** putting Redis in front of hot keys.
 
+> **Common Confusion: *"Why can't Redis + Singleflight alone replace SQL Read Replicas?"***
+> 1. **Long-Tail Cache Misses (10,000 *different* keys):** **Singleflight** only collapses **10,000 requests for the *same* hot key** (`product:iphone_17`). Even with a 90% Redis hit rate on `100k RPS`, the remaining `10k/s` misses are usually **10,000 different cold keys** (`order:881`, `profile:994`, ...) — Singleflight cannot merge different keys, so all `10k/s` hit SQL!
+> 2. **Complex SQL Queries:** Redis only does simple key lookups (`GET key`). Dynamic filters (`WHERE ... JOIN ... ORDER BY`), dashboards, and reports must run on **SQL Read Replicas**.
+> 3. **RAM vs. Disk Cost:** Caching the hot 20% (`100 GB`) in Redis RAM is cheap; storing 100% of a `10 TB` DB in RAM costs 20x–50x more than SSD Read Replicas.
+> 4. **Crash Failover:** Redis is an ephemeral cache — if your Primary SQL DB dies at 3 AM, only a **SQL Replica** can be promoted to Primary!
+
 ### Real-World Industry Guide: Which Topology Should You Pick?
 
 | Replication Topology | Real-World Companies & Use Cases | When YOU Should Choose It |
