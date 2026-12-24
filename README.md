@@ -14,12 +14,25 @@ A fast, searchable personal reference for **Principal-level System Design** and 
 | **Interview Structure** | **`RESHADED`** *(Industry Standard)* | **R**equirements, **E**stimation, **S**torage, **H**igh-level, **A**PIs, **D**etailed design, **E**valuation, **D**istinctive deep dive |
 | **Unit Blocks (No Zero Counting)** | `K` = 3 zeros · `M` = 6 zeros (`10 Lakh`) · `B` = 9 zeros (`100 Crore`) | Read number + unit block directly; never count zeros one by one |
 | **Rounding Constants** | `1 day = 100,000 sec` (`10^5`) · `1 year = 400 days` · `Peak = 3x–5x` (`10x` flash) | Never divide by `86,400`; always use base 10 (`1,000`, not `1,024`) |
-| **Average RPS (Reads & Writes)** | `Millions/day x 10 = Avg RPS` · `Billions/day x 10,000 = Avg RPS` | `20M/day -> 200 RPS` · `500M/day -> 5,000 RPS` · `1B/day -> 10,000 RPS` |
+| **Average RPS (Reads & Writes)** | `1M/day = 10 RPS` (`Millions × 10`) · `1B/day = 10,000 RPS` (`Billions × 10,000`) | `1M -> 10` · `20M -> 200` · `500M -> 5,000` · `1B -> 10,000 RPS` |
 | **Peak RPS** | `Avg RPS x Peak Multiplier` (multiply front digits, copy exact zeros) | `100 x 3 = 300` (never `3,000`) |
 | **Storage Pairing** | `1M x 1 B = 1 MB` · `1M x 1 KB = 1 GB` · `1M x 1 MB = 1 TB` · `1B x 1 KB = 1 TB` | `50M x 2 KB = 100 GB/day` (WRITES only!) |
 | **Yearly Storage** | `GB/day -> TB/year`: multiply by `4`, drop one zero (`x 4 / 10`) | `10 GB/day -> 10 x 4 = 40 -> 4 TB/year` |
 | **Peak Bandwidth** | `Peak RPS x Item Size` | `2,000 RPS x 2 KB = 4 MB/sec` |
 | **Hardware Buckets** | Single SQL Primary: `~1k–5k writes/sec` · Single Redis: `~50k–100k ops/sec` | Exceeds bucket -> add cache, queue, replicas, or shard |
+
+---
+
+## Instant Unit-Pairing Anchors (Zero-Thinking Lookups)
+
+| Daily Traffic -> Avg RPS | Count × Size -> Storage | RPS × Size -> Bandwidth | Daily -> Yearly Storage (`× 4 / 10`) |
+| :--- | :--- | :--- | :--- |
+| `100K/day = 1 RPS` | `1K × 1 KB = 1 MB` | `1K RPS × 1 B = 1 KB/s` | `1 GB/day = 0.4 TB/yr` (`400 GB/yr`) |
+| **`1M/day = 10 RPS`** | `1K × 1 MB = 1 GB` | **`1K RPS × 1 KB = 1 MB/s`** | **`10 GB/day = 4 TB/yr`** |
+| `10M/day = 100 RPS` | `1M × 1 B = 1 MB` | **`1K RPS × 1 MB = 1 GB/s`** | `100 GB/day = 40 TB/yr` |
+| `100M/day = 1,000 RPS` | **`1M × 1 KB = 1 GB`** | `1M RPS × 1 KB = 1 GB/s` | `1 TB/day = 400 TB/yr` |
+| **`1B/day = 10,000 RPS`** | **`1M × 1 MB = 1 TB`** | `1 MB/s × 8 ≈ 10 Mbps` *(w/ overhead)* | `2.5 TB/day = 1 PB/yr` |
+| `10B/day = 100,000 RPS` | **`1B × 1 KB = 1 TB`** | `1 GB/s × 8 ≈ 10 Gbps` *(w/ overhead)* | `10 TB/day = 4 PB/yr` |
 
 ---
 
