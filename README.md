@@ -14,7 +14,7 @@ A fast, searchable personal reference for **Principal-level System Design** and 
 | **Interview Structure** | **`RESHADED`** *(Industry Standard)* | **R**equirements, **E**stimation, **S**torage, **H**igh-level, **A**PIs, **D**etailed design, **E**valuation, **D**istinctive deep dive |
 | **Unit Blocks (No Zero Counting)** | `K` = 3 zeros · `M` = 6 zeros (`10 Lakh`) · `B` = 9 zeros (`100 Crore`) | Read number + unit block directly; never count zeros one by one |
 | **Rounding Constants** | `1 day = 100,000 sec` (`10^5`) · `1 year = 400 days` · `Peak = 3x–5x` (`10x` flash) | Never divide by `86,400`; always use base 10 (`1,000`, not `1,024`) |
-| **Average RPS (Reads & Writes)** | `1M/day = 10 RPS` (`Millions × 10`) · `1B/day = 10,000 RPS` (`Billions × 10,000`) | `1M -> 10` · `20M -> 200` · `500M -> 5,000` · `1B -> 10,000 RPS` |
+| **Average RPS (Reads & Writes)** | `(Number of Millions) × 10 = Avg RPS` *(replaces `÷ 100,000`)* · `(Number of Billions) × 10,000 = Avg RPS` | `1M -> 1×10 = 10` · `50M -> 50×10 = 500` · `1B -> 1×10,000 = 10,000 RPS` |
 | **Peak RPS** | `Avg RPS x Peak Multiplier` (multiply front digits, copy exact zeros) | `100 x 3 = 300` (never `3,000`) |
 | **Storage Pairing** | `1M x 1 B = 1 MB` · `1M x 1 KB = 1 GB` · `1M x 1 MB = 1 TB` · `1B x 1 KB = 1 TB` | `50M x 2 KB = 100 GB/day` (WRITES only!) |
 | **Yearly Storage** | `GB/day -> TB/year`: multiply by `4`, drop one zero (`x 4 / 10`) | `10 GB/day -> 10 x 4 = 40 -> 4 TB/year` |
