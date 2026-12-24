@@ -225,6 +225,21 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .markdown-section .mermaid {
+      background-color: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 14px;
+      margin: 1.4em 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .markdown-section .mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
     .theme-toggle {
       position: fixed;
       top: 14px;
@@ -281,10 +296,33 @@
   </button>
   <div id="app">Loading handbook...</div>
 
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <script>
+    function initMermaidTheme(theme) {
+      if (typeof mermaid === "undefined") return;
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: theme === "dark" ? "dark" : "default",
+        securityLevel: "loose",
+      });
+    }
+
+    function rerenderMermaid(theme) {
+      initMermaidTheme(theme);
+      if (typeof mermaid === "undefined") return;
+      document.querySelectorAll(".mermaid").forEach(function (el) {
+        if (el.dataset.source) {
+          el.removeAttribute("data-processed");
+          el.textContent = el.dataset.source;
+        }
+      });
+      mermaid.run({ querySelector: ".mermaid" });
+    }
+
     (function () {
       var saved = localStorage.getItem("sd-handbook-theme") || "dark";
       document.documentElement.setAttribute("data-theme", saved);
+      initMermaidTheme(saved);
       var btn = document.getElementById("theme-toggle");
       function syncLabel(theme) {
         btn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
@@ -296,6 +334,7 @@
         document.documentElement.setAttribute("data-theme", next);
         localStorage.setItem("sd-handbook-theme", next);
         syncLabel(next);
+        rerenderMermaid(next);
       });
     })();
 
@@ -308,6 +347,29 @@
       },
       subMaxLevel: 3,
       auto2top: true,
+      markdown: {
+        renderer: {
+          code: function (code, lang) {
+            if (lang === "mermaid") {
+              return '<div class="mermaid">' + code + "</div>";
+            }
+            return this.origin.code.apply(this, arguments);
+          },
+        },
+      },
+      plugins: [
+        function (hook) {
+          hook.doneEach(function () {
+            if (typeof mermaid === "undefined") return;
+            document.querySelectorAll(".mermaid").forEach(function (el) {
+              if (!el.dataset.source) {
+                el.dataset.source = el.textContent;
+              }
+            });
+            mermaid.run({ querySelector: ".mermaid" });
+          });
+        },
+      ],
       search: {
         maxAge: 86400000,
         paths: [

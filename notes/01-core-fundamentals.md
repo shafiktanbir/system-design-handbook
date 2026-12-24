@@ -56,12 +56,18 @@ Start with the simplest architecture that works, then evolve strictly in respons
 
 ## The 5-Stage Growth Progression
 
-```text
-Stage 1: Client -> API Server -> Database
-Stage 2: Client -> CDN / Load Balancer -> Stateless API Servers -> Database
-Stage 3: ... + Redis Cache (hot reads) + Connection Pooling
-Stage 4: ... + Message Queue + Background Workers (slow writes / 3rd-party calls)
-Stage 5: ... + Database Scaling (Read Replicas first -> Sharding last)
+```mermaid
+flowchart TD
+    S1["Stage 1: Baseline<br/>Client -> API Server -> Database<br/>(Exhaust indexing & pagination first)"]
+    S2["Stage 2: Edge & Horizontal Compute<br/>+ Load Balancer (Stateless APIs + Rate Limit)<br/>+ CDN (Static Assets)"]
+    S3["Stage 3: Read Acceleration<br/>+ Redis Cache (Hot Reads)<br/>+ Connection Pooling (PgBouncer)"]
+    S4["Stage 4: Async Decoupling<br/>+ Message Queue (Kafka / SQS)<br/>+ Background Workers + DLQ"]
+    S5["Stage 5: Scale Database Last<br/>Read Replicas first<br/>Sharding ONLY at write/storage ceiling"]
+
+    S1 -->|"CPU ceiling / SPOF / static media"| S2
+    S2 -->|"High Read RPS / too many DB connections"| S3
+    S3 -->|"Slow writes / fan-out / flaky 3rd-party APIs"| S4
+    S4 -->|"Cache misses or >5k Write RPS / TB+ storage"| S5
 ```
 
 | Stage | Architecture Addition | Exact Bottleneck That Triggers It | What to Exhaust First |

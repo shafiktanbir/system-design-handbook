@@ -106,6 +106,33 @@ Peak Bandwidth = Peak RPS × Item Size
 
 ## 7. Single-Node Hardware Ceilings (Architecture Decision Buckets)
 
+```mermaid
+flowchart TD
+    IN["Daily Traffic Input<br/>(Millions or Billions / day)"]
+    RPS["No-Zero RPS Shortcut<br/>M/day x 10 = Avg RPS<br/>B/day x 10,000 = Avg RPS"]
+    PEAK["Peak RPS<br/>Avg RPS x 3x-5x<br/>(10x Flash Sale)"]
+    STOR["Storage (WRITES ONLY!)<br/>1M x 1 KB = 1 GB/day<br/>GB/day x 4 / 10 = TB/year"]
+    BW["Peak Bandwidth<br/>Peak RPS x Item Size"]
+
+    W_DEC{"Peak Write RPS<br/>> 1k-5k?"}
+    R_DEC{"Peak Read RPS<br/>Bucket?"}
+    W_OK["Single SQL Primary OK<br/>(Do NOT shard yet!)"]
+    W_SCALE["Queue / NoSQL / Shard"]
+    R_CACHE["Add Redis Cache<br/>(50k-100k ops/sec per node)"]
+    R_CDN["Redis Cluster + CDN<br/>(50k+ RPS or heavy media)"]
+
+    IN --> RPS --> PEAK
+    IN --> STOR
+    PEAK --> BW
+    PEAK --> W_DEC
+    PEAK --> R_DEC
+
+    W_DEC -->|"No"| W_OK
+    W_DEC -->|"Yes"| W_SCALE
+    R_DEC -->|"5k - 50k RPS"| R_CACHE
+    R_DEC -->|"50k+ RPS / Media"| R_CDN
+```
+
 Once you have your Peak RPS, drop it into a bucket to decide what boxes you actually need:
 
 | Component | Single-Node Ceiling | Decision When Exceeded |

@@ -63,6 +63,19 @@ Use this chapter to drill the shortcuts until they are muscle memory and to catc
 - **Writes (`300 peak write RPS`, `4 TB/year`):** Trivially handled by a **Single SQL DB Primary** (`1k–5k writes/sec`). No write sharding needed.
 - **Reads (`15,000 peak read RPS`):** Too heavy to slam directly into a single SQL primary -> **Add a Redis Cache** (`50k–100k ops/sec` per node). A single Redis instance (with replica for HA) handles the read bottleneck effortlessly.
 
+```mermaid
+flowchart LR
+    U["Users<br/>500M Reads/day<br/>10M Writes/day"]
+    LB["Load Balancer<br/>+ Rate Limiter"]
+    API["Stateless API<br/>Servers"]
+    REDIS["Redis Cache<br/>Handles 15,000 Peak Read RPS<br/>(Single-node ceiling: 50k-100k)"]
+    DB["Single SQL Primary<br/>Handles 300 Peak Write RPS<br/>(Ceiling: 1k-5k | 4 TB/year)"]
+
+    U -->|"15,000 Peak Reads/s<br/>300 Peak Writes/s"| LB --> API
+    API -->|"Hot Reads<br/>(Cache Hit)"| REDIS
+    API -->|"Writes (300 RPS)<br/>& Cache Misses"| DB
+```
+
 ---
 
 ## Self-Test Drills (No Calculator Allowed!)
