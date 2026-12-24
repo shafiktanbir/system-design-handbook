@@ -37,12 +37,22 @@ Memorize these three constants and never deviate:
 
 ## 3. The No-Zero RPS Shortcut (Reads AND Writes)
 
-This shortcut works **identically for BOTH Reads and Writes**. Because `1 Million / 100,000 = 10`:
+This shortcut works **identically for BOTH Reads and Writes**.
+
+> **Why `× 10` works (you do NOT divide by `100,000` AND multiply by `10`!):**
+> `1 Million` has **6 zeros** (`1,000,000`) and `1 Day` has **5 zeros** (`100,000` sec).
+> When you divide `1,000,000 ÷ 100,000`, **5 zeros cancel out**, leaving **`10`**!
+>
+> ```text
+> 50,000,000 ÷ 100,000  =  50 × (1,000,000 ÷ 100,000)  =  50 × 10  =  500 RPS
+> ```
+>
+> **Mental Trick:** Simply **drop the word `"Million"` and replace it with `× 10`** (stick one `0` on the front number). You already divided by `100,000` in your head!
 
 | Daily Volume Unit | Formula | Mental Trick | Examples |
 | :--- | :--- | :--- | :--- |
-| **Millions / day** | **`Millions/day x 10 = Average RPS`** | Stick **one `0`** onto the Millions number | `20M/day -> 200 RPS`<br>`500M/day -> 5,000 RPS` |
-| **Billions / day** | **`Billions/day x 10,000 = Average RPS`** | Multiply Billions number by `10,000` | `1B/day -> 10,000 RPS`<br>`2B/day -> 20,000 RPS` |
+| **Millions / day** | **`(Millions number) × 10 = Average RPS`** | Drop `"Million"`, stick **one `0`** on the front number | `50M/day -> 50 × 10 = 500 RPS`<br>`20M/day -> 20 × 10 = 200 RPS`<br>`500M/day -> 500 × 10 = 5,000 RPS` |
+| **Billions / day** | **`(Billions number) × 10,000 = Average RPS`** | Drop `"Billion"`, stick **four `0`s** on (`1B ÷ 100k = 10,000`) | `1B/day -> 10,000 RPS`<br>`2B/day -> 20,000 RPS` |
 
 ### Peak RPS Rule (Zero-Protection Method)
 ```text
