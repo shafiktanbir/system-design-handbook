@@ -6,26 +6,9 @@
 
 ## 1. What Happens When You Open an App? (The Restaurant Story)
 
-Imagine you tap a photo on **Instagram** or order food on **Uber Eats**. Behind the scenes, your app works just like a **busy restaurant**:
+Imagine you tap a photo on **Instagram** or order food on **Uber Eats**. Behind the scenes, your app works just like a **busy restaurant** *(click the picture to zoom in full-screen)*:
 
-```mermaid
-flowchart TD
-    U["1. Client (Your Phone)<br/>Customer placing an order"]
-    DNS["2. DNS (Phonebook)<br/>Looks up the restaurant's street address (IP)"]
-    CDN["3. CDN (Local Franchise)<br/>Serves photos/videos from a branch in your city"]
-    LB["4. Load Balancer (Host)<br/>Sends you to whichever chef is currently free"]
-    API["5. API Server (Chef)<br/>Processes your request & runs app logic"]
-    CACHE["6. Cache / Redis (Front Counter)<br/>Instant grab-and-go for the 10 most popular dishes"]
-    DB["7. Database (Kitchen Pantry)<br/>Permanent storage where every recipe & order is saved"]
-    Q["8. Message Queue (Order Ticket Rail)<br/>Slow tasks (emails, video edits) handled in the background"]
-
-    U -->|"Find address"| DNS
-    U -->|"Photos / Videos"| CDN
-    U -->|"App Requests"| LB --> API
-    API -->|"Check fast counter first"| CACHE
-    API -->|"Read / Save permanently"| DB
-    API -->|"Drop slow job & reply fast"| Q
-```
+![How an App Works: The Restaurant Analogy](assets/00-restaurant-app-flow.jpg)
 
 ---
 
@@ -50,28 +33,9 @@ flowchart TD
 
 ## 3. Replication vs. Sharding (The #1 Concept Beginners Mix Up!)
 
-Almost every beginner confuses **Replication** and **Sharding**. Never mix them up again — look at the difference:
+Almost every beginner confuses **Replication** and **Sharding**. Never mix them up again — look at the difference *(click to zoom full-screen)*:
 
-```mermaid
-flowchart TD
-    subgraph REP["REPLICATION = Photocopying the Same Book"]
-        direction TB
-        P["Primary DB (Master)<br/>100% of Data (A-Z)<br/>Handles ALL Writes"]
-        R1["Read Replica 1<br/>100% Copy (A-Z)<br/>Handles Reads"]
-        R2["Read Replica 2<br/>100% Copy (A-Z)<br/>Handles Reads"]
-        P -->|"Copies every write"| R1
-        P -->|"Copies every write"| R2
-    end
-
-    subgraph SHARD["SHARDING = Splitting One Giant Book into Parts"]
-        direction TB
-        RT["Router / Shard Key<br/>(e.g., by User ID)"]
-        S1["Shard 1<br/>Only Users A - M<br/>(50% of data & writes)"]
-        S2["Shard 2<br/>Only Users N - Z<br/>(50% of data & writes)"]
-        RT -->|"Users A-M"| S1
-        RT -->|"Users N-Z"| S2
-    end
-```
+![Replication vs. Sharding Visual Guide](assets/00-replication-vs-sharding.jpg)
 
 ### Why We Use Replication ("Photocopying")
 1. **Survive Crashes (High Availability):** If your Primary DB hardware catches fire at 3 AM, Read Replica 1 gets promoted to Primary so your app stays online.

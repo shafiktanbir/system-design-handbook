@@ -230,15 +230,27 @@
       background-color: var(--bg-sidebar);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 18px 14px;
+      padding: 20px 16px;
       margin: 1.4em 0;
       text-align: center;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .markdown-section .mermaid svg {
-      max-width: 100%;
       height: auto;
+      min-width: min(100%, 520px);
+      max-width: 100%;
+    }
+
+    .markdown-section img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin: 1.4em 0;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
     }
 
     .theme-toggle {
@@ -305,6 +317,15 @@
         startOnLoad: false,
         theme: theme === "dark" ? "dark" : "default",
         securityLevel: "strict",
+        themeVariables: {
+          fontSize: "15px",
+        },
+        flowchart: {
+          useMaxWidth: false,
+          htmlLabels: true,
+          nodeSpacing: 45,
+          rankSpacing: 55,
+        },
       });
     }
 
@@ -418,6 +439,7 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/zoom-image.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@2/dist/docsify-copy-code.min.js"></script>
 </body>
 </html>
