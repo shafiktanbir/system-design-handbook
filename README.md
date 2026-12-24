@@ -23,16 +23,55 @@ A fast, searchable personal reference for **Principal-level System Design** and 
 
 ---
 
-## Instant Unit-Pairing Anchors (Zero-Thinking Lookups)
+## Back-of-the-Envelope (BotE) Master Cheat Codes
 
-| Daily Traffic -> Avg RPS | Count × Size -> Storage | RPS × Size -> Bandwidth | Daily -> Yearly Storage (`× 4 / 10`) |
-| :--- | :--- | :--- | :--- |
-| `100K/day = 1 RPS` | `1K × 1 KB = 1 MB` | `1K RPS × 1 B = 1 KB/s` | `1 GB/day = 0.4 TB/yr` (`400 GB/yr`) |
-| **`1M/day = 10 RPS`** | `1K × 1 MB = 1 GB` | **`1K RPS × 1 KB = 1 MB/s`** | **`10 GB/day = 4 TB/yr`** |
-| `10M/day = 100 RPS` | `1M × 1 B = 1 MB` | **`1K RPS × 1 MB = 1 GB/s`** | `100 GB/day = 40 TB/yr` |
-| `100M/day = 1,000 RPS` | **`1M × 1 KB = 1 GB`** | `1M RPS × 1 KB = 1 GB/s` | `1 TB/day = 400 TB/yr` |
-| **`1B/day = 10,000 RPS`** | **`1M × 1 MB = 1 TB`** | `1 MB/s × 8 ≈ 10 Mbps` *(w/ overhead)* | `2.5 TB/day = 1 PB/yr` |
-| `10B/day = 100,000 RPS` | **`1B × 1 KB = 1 TB`** | `1 GB/s × 8 ≈ 10 Gbps` *(w/ overhead)* | `10 TB/day = 4 PB/yr` |
+### 1. The "Add the Blocks" Rule (Never Count Zeros Again)
+Every unit is just a stack of `3-zero` blocks — **just add the two numbers**:
+- **0** = `Byte` (`1`)
+- **1** = `Thousand (K)` / `KB` (`10^3`)
+- **2** = `Million (M)` / `MB` (`10^6`)
+- **3** = `Billion (B)` / `GB` (`10^9`)
+- **4** = `Trillion (T)` / `TB` (`10^12`)
+- **5** = `PB` (`10^15`)
+
+> **Example:** `Million (2) × KB (1)` = `3` -> **`GB`** · `Billion (3) × KB (1)` = `4` -> **`TB`**
+
+### 2. Instant Storage Pairing Cheat Codes *(Writes ONLY)*
+- `1 Thousand (K) × 1 KB` = **`1 MB`** *(1 + 1 = 2)*
+- `1 Thousand (K) × 1 MB` = **`1 GB`** *(1 + 2 = 3)*
+- `1 Million (M) × 1 Byte` = **`1 MB`** *(2 + 0 = 2)*
+- `1 Million (M) × 1 KB` = **`1 GB`** *(2 + 1 = 3)*
+- `1 Million (M) × 1 MB` = **`1 TB`** *(2 + 2 = 4)*
+- `1 Billion (B) × 1 Byte` = **`1 GB`** *(3 + 0 = 3)*
+- `1 Billion (B) × 1 KB` = **`1 TB`** *(3 + 1 = 4)*
+- `1 Billion (B) × 1 MB` = **`1 PB`** *(3 + 2 = 5)*
+
+### 3. Instant Traffic (RPS / QPS) Cheat Codes *(Same for Reads & Writes)*
+- `100K / day` = **`1 Avg RPS`**
+- `1 Million / day` = **`10 Avg RPS`** *(stick one `0` on the Millions number)*
+- `100 Million / day` = **`1,000 Avg RPS`**
+- `1 Billion / day` = **`10,000 Avg RPS`** *(stick four `0`s on the Billions number)*
+- `Peak RPS` = **`Avg RPS × 3` to `5`** *(use **`× 10`** for flash sales / viral spikes)*
+
+### 4. Instant Bandwidth Cheat Codes *(`Peak RPS × Item Size`)*
+- `1K RPS × 1 KB` = **`1 MB/sec`** *(1 + 1 = 2)*
+- `1K RPS × 1 MB` = **`1 GB/sec`** *(1 + 2 = 3)*
+- `1M RPS × 1 KB` = **`1 GB/sec`** *(2 + 1 = 3)*
+
+### 5. Instant Time & Multi-Year Growth Cheat Codes
+- `1 Day` = **`100,000 sec`** (`10^5`, rounded from `86,400`)
+- `1 Year` = **`400 days`** *(rounded from `365`)*
+- `5 Years` = **`2,000 days`** *(rounded from `1,825`)*
+- **`GB/day` -> `TB/year`:** **`(Daily GB × 4) ÷ 10`** *(multiply by `4`, drop one `0`)*
+  - Example: `10 GB/day` -> **`4 TB/year`**
+- **`GB/day` -> `TB in 5 years`:** **`Daily GB × 2`** *(since `2,000 GB = 2 TB`)*
+  - Example: `10 GB/day` -> **`20 TB` in 5 years**
+
+### 6. Instant Cache (RAM) Sizing Cheat Code *(80/20 Rule)*
+Cache the hottest **20%** of daily read data (`÷ 5`):
+- `Daily Read Data` = `Daily Reads × Item Size`
+- `Cache RAM Needed` = **`Daily Read Data ÷ 5`**
+  - Example: `500M reads/day × 1 KB` = `500 GB/day` -> `÷ 5` = **`100 GB RAM`**
 
 ---
 

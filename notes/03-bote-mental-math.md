@@ -54,16 +54,25 @@ Peak RPS = Average RPS x Peak Multiplier
 
 ---
 
-## 4. The Zero-Math Storage Pairing Cheat Codes
+## 4. The "Add the Blocks" Rule & Zero-Math Storage Pairings
+
+Every unit is just a stack of `3-zero` blocks — **just add the two numbers**:
+- **0** = `Byte` (`1`) · **1** = `K` / `KB` (`10^3`) · **2** = `M` / `MB` (`10^6`) · **3** = `B` / `GB` (`10^9`) · **4** = `T` / `TB` (`10^12`) · **5** = `PB` (`10^15`)
+
+> **Example:** `Million (2) × KB (1)` = `3` -> **`GB`** · `Billion (3) × KB (1)` = `4` -> **`TB`**
 
 Only plug **WRITE volume** into storage calculations! Pair the count unit with the item size directly — zero long multiplication required:
 
-| Count Unit | × | Item Size | = | Daily Storage |
-| :--- | :-: | :--- | :-: | :--- |
-| **`1 Million`** | × | **`1 Byte`** | = | **`1 MB`** |
-| **`1 Million`** | × | **`1 KB`** | = | **`1 GB`** |
-| **`1 Million`** | × | **`1 MB`** | = | **`1 TB`** |
-| **`1 Billion`** | × | **`1 KB`** | = | **`1 TB`** |
+| Count Unit | × | Item Size | = | Daily Storage | Block Sum |
+| :--- | :-: | :--- | :-: | :--- | :--- |
+| **`1 Thousand (K)`** | × | **`1 KB`** | = | **`1 MB`** | `1 + 1 = 2` |
+| **`1 Thousand (K)`** | × | **`1 MB`** | = | **`1 GB`** | `1 + 2 = 3` |
+| **`1 Million (M)`** | × | **`1 Byte`** | = | **`1 MB`** | `2 + 0 = 2` |
+| **`1 Million (M)`** | × | **`1 KB`** | = | **`1 GB`** | `2 + 1 = 3` |
+| **`1 Million (M)`** | × | **`1 MB`** | = | **`1 TB`** | `2 + 2 = 4` |
+| **`1 Billion (B)`** | × | **`1 Byte`** | = | **`1 GB`** | `3 + 0 = 3` |
+| **`1 Billion (B)`** | × | **`1 KB`** | = | **`1 TB`** | `3 + 1 = 4` |
+| **`1 Billion (B)`** | × | **`1 MB`** | = | **`1 PB`** | `3 + 2 = 5` |
 
 **Quick Examples:**
 - `50M posts/day × 2 KB` = `(50 × 2) × (1M × 1 KB)` = `100 × 1 GB` = **`100 GB/day`**
@@ -72,21 +81,20 @@ Only plug **WRITE volume** into storage calculations! Pair the count unit with t
 
 ---
 
-## 5. Fast `GB/day -> TB/year` Shortcut
+## 5. Fast `GB/day -> TB/year` & 5-Year Growth Shortcuts
 
-Since `1 year = 400 days` and `1 TB = 1,000 GB`:
+Since `1 year = 400 days`, `5 years = 2,000 days`, and `1 TB = 1,000 GB`:
 
 ```text
-TB/year = GB/day × (400 / 1,000) = GB/day × 4 / 10
+TB/year      = (Daily GB × 4) ÷ 10   (multiply by 4, drop one 0)
+TB in 5 yrs  = Daily GB × 2          (since 2,000 GB = 2 TB)
 ```
 
-> **Mental Trick:** Multiply daily `GB` by **`4`**, then **drop one zero**.
-
-| Daily Storage | Step 1 (`× 4`) | Step 2 (Drop 1 Zero) | Yearly Storage |
-| :--- | :--- | :--- | :--- |
-| `10 GB/day` | `10 × 4 = 40` | Drop one zero | **`4 TB/year`** |
-| `100 GB/day` | `100 × 4 = 400` | Drop one zero | **`40 TB/year`** |
-| `250 GB/day` | `250 × 4 = 1,000` | Drop one zero | **`100 TB/year`** |
+| Daily Storage | 1-Year (`× 4 ÷ 10`) | 5-Year (`× 2`) |
+| :--- | :--- | :--- |
+| `10 GB/day` | **`4 TB/year`** | **`20 TB` in 5 years** |
+| `100 GB/day` | **`40 TB/year`** | **`200 TB` in 5 years** |
+| `250 GB/day` | **`100 TB/year`** | **`500 TB` in 5 years** |
 
 ---
 
@@ -99,7 +107,9 @@ Peak Bandwidth = Peak RPS × Item Size
 - **Ingress Bandwidth** uses **Peak Write RPS × Write Payload Size**.
 - **Egress Bandwidth** uses **Peak Read RPS × Read Payload Size**.
 - **Bytes to Bits (for Network NIC sizing):** Multiply `MB/sec` or `GB/sec` by **`8`** (or **`10`** including TCP/TLS/HTTP overhead) to get `Mbps` / `Gbps` (e.g., `60 GB/sec ≈ 480–600 Gbps` -> requires a CDN, far beyond a single `10–100 Gbps` server NIC).
-- **80/20 Cache RAM Sizing Rule:** Cache the **hot 20%** of daily read data (`20% × Daily Read Data`) and compare against a single Redis node (`~25–100 GB` RAM).
+- **80/20 Cache RAM Sizing Rule (`÷ 5`):** Cache the hottest **20%** of daily read data:
+  - `Daily Read Data` = `Daily Reads × Item Size`
+  - `Cache RAM Needed` = **`Daily Read Data ÷ 5`** *(e.g., `500M reads/day × 1 KB = 500 GB/day` -> `÷ 5` = **`100 GB RAM`**)*
 - **Storage Replication Overhead:** Remember to multiply logical storage by **`3x`** when estimating raw physical disk (for 3-way replication + indexes).
 
 ---
