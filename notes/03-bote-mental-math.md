@@ -110,9 +110,9 @@ TB in 5 yrs  = Daily GB × 2          (since 2,000 GB = 2 TB)
 
 ## 6. Ingress vs. Egress Bandwidth & Cache RAM Sizing
 
-> **Beginner Intuition (Why Bandwidth Matters):**
-> - **Ingress (IN):** Data flowing **INTO** your servers (**Peak Write RPS × Write Size** — users uploading messages, photos, videos).
-> - **Egress (OUT):** Data flowing **OUT OF** your servers (**Peak Read RPS × Read Size** — users downloading feeds, images, videos).
+> **Beginner Intuition (Memory Clue — Never Confuse Them Again!):**
+> - **IN**gress = **IN**coming (**IN**to your server = **Uploads / Writes** -> `Peak Write RPS × Size`)
+> - **E**gress = **E**xit (**E**xiting your server out to users = **Downloads / Reads** -> `Peak Read RPS × Size`)
 > - **Why calculate it?** A standard server network card (NIC) tops out around **`1–10 Gbps`** (`~100 MB/s` to `1 GB/s`), and cloud egress bandwidth costs real money. Bandwidth immediately tells you whether network traffic is **trivial** (Chat: `10 MB/s` -> no CDN needed) or **server-melting** (Image Hosting: `60 GB/s` -> **CDN + S3 Pre-signed URLs mandatory!**).
 
 ```mermaid
