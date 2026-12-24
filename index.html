@@ -270,7 +270,7 @@
 
     @media (max-width: 768px) {
       .markdown-section {
-        padding: 20px 16px 60px;
+        padding: 52px 16px 60px;
       }
       .markdown-section table {
         display: block;
@@ -303,8 +303,25 @@
       mermaid.initialize({
         startOnLoad: false,
         theme: theme === "dark" ? "dark" : "default",
-        securityLevel: "loose",
+        securityLevel: "strict",
       });
+    }
+
+    function escapeMermaidHtml(raw) {
+      return raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/&lt;br\s*\/?&gt;/gi, "<br/>");
+    }
+
+    function runMermaidSafe() {
+      if (typeof mermaid === "undefined") return;
+      try {
+        mermaid.run({ querySelector: ".mermaid" });
+      } catch (e) {
+        console.error("Mermaid render error:", e);
+      }
     }
 
     function rerenderMermaid(theme) {
@@ -313,10 +330,10 @@
       document.querySelectorAll(".mermaid").forEach(function (el) {
         if (el.dataset.source) {
           el.removeAttribute("data-processed");
-          el.innerHTML = decodeURIComponent(el.dataset.source);
+          el.innerHTML = escapeMermaidHtml(decodeURIComponent(el.dataset.source));
         }
       });
-      mermaid.run({ querySelector: ".mermaid" });
+      runMermaidSafe();
     }
 
     (function () {
@@ -355,7 +372,7 @@
                 '<div class="mermaid" data-source="' +
                 encodeURIComponent(code) +
                 '">' +
-                code +
+                escapeMermaidHtml(code) +
                 "</div>"
               );
             }
@@ -366,12 +383,12 @@
       plugins: [
         function (hook) {
           hook.doneEach(function () {
-            if (typeof mermaid === "undefined") return;
-            mermaid.run({ querySelector: ".mermaid" });
+            runMermaidSafe();
           });
         },
       ],
       search: {
+        namespace: "sd-handbook-v3",
         maxAge: 86400000,
         paths: [
           "/",
@@ -379,6 +396,12 @@
           "/notes/02-interview-frameworks",
           "/notes/03-bote-mental-math",
           "/notes/04-worked-examples-and-traps",
+          "/notes/05-networking-apis-and-edge",
+          "/notes/06-databases-and-storage",
+          "/notes/07-caching-and-async-systems",
+          "/notes/08-distributed-systems-and-reliability",
+          "/notes/09-faang-design-blueprints",
+          "/notes/10-interview-leveling-and-survival-guide",
         ],
         placeholder: "Search notes, shortcuts, traps...",
         noData: "No matching notes found.",

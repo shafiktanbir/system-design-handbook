@@ -19,7 +19,7 @@ How a system handles growing load (traffic, data volume, or team complexity) wit
 | **When to use first** | Early stage, primary SQL DB before sharding | Stateless API servers, workers, read replicas |
 
 ### 2. Consistency vs. Availability (CAP Theorem)
-During a **network partition** (`P`) or node crash — which is guaranteed to happen in distributed systems — you must choose between:
+During a **network partition (`P`)** — when nodes cannot talk to each other across a broken network link (which inevitably happens in distributed systems) — you must choose between:
 
 - **Consistency (`CP`):** Every read receives the most recent write or returns an error. Prefer when stale data causes financial or correctness bugs (bank ledgers, seat inventory, double-spend prevention).
 - **Availability (`AP`):** Every request receives a non-error response, even if it may be slightly stale. Prefer when uptime matters more than instant global convergence (social feeds, product views, analytics counters).

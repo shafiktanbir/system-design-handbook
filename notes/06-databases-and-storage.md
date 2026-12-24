@@ -1,0 +1,111 @@
+# 06. Databases, Indexing & Storage Scaling
+
+> **Beginner Intuition:** Picking the right database is 80% about your **access patterns** (how you read and write data) and **consistency needs**. Start with **PostgreSQL (SQL)** unless a concrete scale or data-model bottleneck forces NoSQL.
+
+---
+
+## Database Selection Decision Tree
+
+```mermaid
+flowchart TD
+    Q1{"Need ACID transactions,<br/>joins, or financial integrity?"}
+    Q2{"Large binary media<br/>(images, video, PDFs)?"}
+    Q3{"Full-text search,<br/>fuzzy match, or facets?"}
+    Q4{"High write RPS (>1k-5k)<br/>or append-only chat/logs?"}
+    Q5{"Sub-ms hot reads, sessions,<br/>or leaderboards?"}
+
+    SQL["Relational SQL / NewSQL<br/>(PostgreSQL / Spanner)"]
+    S3["Object Storage<br/>(AWS S3 + Pre-signed URLs + CDN)"]
+    ES["Search Engine<br/>(Elasticsearch / OpenSearch)"]
+    WIDE["Wide-Column / Time-Series<br/>(Cassandra / DynamoDB / ClickHouse)"]
+    REDIS["In-Memory Store<br/>(Redis)"]
+    DOC["Document / Graph Store<br/>(MongoDB / Neo4j)"]
+
+    Q1 -->|"Yes"| SQL
+    Q1 -->|"No"| Q2
+    Q2 -->|"Yes"| S3
+    Q2 -->|"No"| Q3
+    Q3 -->|"Yes"| ES
+    Q3 -->|"No"| Q4
+    Q4 -->|"Yes"| WIDE
+    Q4 -->|"No"| Q5
+    Q5 -->|"Yes"| REDIS
+    Q5 -->|"No"| DOC
+```
+
+---
+
+## 1. SQL vs. NoSQL at a Glance
+
+| Dimension | Relational SQL (Postgres, MySQL) | NoSQL (DynamoDB, Cassandra, MongoDB) |
+| :--- | :--- | :--- |
+| **Schema** | Strict, structured tables with foreign keys | Flexible (document, key-value, wide-column, graph) |
+| **Transactions** | Strong **ACID** guarantees (Atomicity, Consistency, Isolation, Durability) | Often **BASE** (Basically Available, Soft state, Eventual consistency) |
+| **Scaling** | Vertical first -> Read Replicas -> Sharding (harder) | Built-in horizontal sharding out of the box |
+| **Storage Engine** | Typically **B-Tree** (great for reads & range queries) | Often **LSM-Tree** (Cassandra/RocksDB — ultra-fast sequential writes) |
+| **Best For** | Payments, orders, inventory, user accounts, SaaS | Chat history, IoT/telemetry, social feeds, shopping carts |
+
+---
+
+## 2. Storage Engines: B-Tree vs. LSM-Tree (Senior+ Signal)
+
+- **B-Tree (PostgreSQL, MySQL InnoDB):** Updates data in place on fixed-size pages (`4–16 KB`). Fast point & range reads, slightly slower random writes due to page splits.
+- **LSM-Tree (Cassandra, ScyllaDB, RocksDB):** Appends writes sequentially to an in-memory **MemTable** + **Write-Ahead Log (WAL)**, then flushes immutable **SSTables** to disk and compacts in the background. **Blazingly fast writes**, slightly slower reads (mitigated by **Bloom Filters**).
+
+---
+
+## 3. Indexing (Exhaust This in Stage 1 Before Scaling!)
+
+An index is a sorted lookup structure (usually a B-Tree) that turns a slow `O(N)` full-table scan into a fast `O(log N)` seek.
+
+| Concept | Rule of Thumb |
+| :--- | :--- |
+| **Composite Index Order** | Put **equality (`=`)** columns first, then **range (`>`, `<`, `BETWEEN`)** columns (`(user_id, created_at DESC)`). Leftmost prefix rule applies! |
+| **Covering Index** | Include all queried columns in the index so the DB answers from the index alone without touching the table heap. |
+| **Write Tax** | Every extra index slows down `INSERT`/`UPDATE`/`DELETE` because the DB must update every index. Don't over-index write-heavy tables. |
+| **Pagination** | Prefer **Cursor-based (Keyset) pagination** (`WHERE id < last_id LIMIT 20`) over `OFFSET 100000` (which scans and discards 100k rows). |
+
+---
+
+## 4. Replication (Scaling Reads & High Availability)
+
+| Topology | How It Works | Pros | Watch Out For |
+| :--- | :--- | :--- | :--- |
+| **Single-Leader (Primary + Read Replicas)** *(Default)* | All writes go to Primary; async WAL streaming updates Read Replicas. | Scales read-heavy apps; automatic failover standby | **Replication Lag:** User writes a post, immediately refreshes, and doesn't see it ("stale read"). Fix: **Read-your-writes** (route user's own reads to primary for 2–5s). |
+| **Multi-Leader** | Multiple primaries accept writes (e.g., US + EU regions). | Low write latency across continents | **Write conflicts** (two users edit the same row simultaneously) — hard to resolve. |
+| **Leaderless (Dynamo / Cassandra)** | Client writes to `W` nodes, reads from `R` nodes out of `N` replicas. | Ultra-high availability (`W + R > N` gives **quorum overlap**, reducing stale reads — though not full linearizability) | Sloppy quorums, clock-skew LWW lost updates, hinted handoff, read repair complexity. |
+
+---
+
+## 5. Partitioning & Sharding (Scale DB Last!)
+
+Only shard when **Write RPS (> 1k–5k/sec)** or **Storage (multiple TBs)** exceeds a single primary!
+
+- **Vertical Partitioning:** Split a wide table by columns (e.g., move bulky `profile_bio` or `blob` into a separate table).
+- **Horizontal Sharding:** Split rows across multiple DB machines using a **Shard Key**.
+
+### Consistent Hashing (Why Modulo `% N` Fails)
+- If you shard with `hash(user_id) % 4`, adding a 5th server (`% 5`) forces **~80% of keys to move**!
+- **Consistent Hashing** places servers and keys on a virtual hash ring (`0` to `2^32 - 1`). Adding/removing a node only moves **`1/N`** of keys. Use **Virtual Nodes (vnodes)** so load stays evenly balanced across machines.
+
+### Classic Sharding Traps (Always Mention in Interviews!)
+1. **Hot Keys / Celebrity Problem:** Sharding tweets by `user_id` melts the single shard hosting a celebrity with 100M followers. **Fix:** Append a random salt/suffix (`celebrity_id_0..9`) or serve celebrity reads from a dedicated cache tier.
+2. **Cross-Shard Joins:** Joins across shards are slow and painful. **Fix:** Denormalize read views or aggregate in the application layer.
+3. **Resharding:** Moving data between live shards requires dual-writes and background backfill.
+
+---
+
+## 6. SQL Isolation Levels, Search, Geo-Indexing & Media Uploads
+
+### SQL Isolation Levels (Quick Reference)
+| Level | Prevents | Still Possible |
+| :--- | :--- | :--- |
+| **Read Committed** *(Postgres default)* | Dirty reads | Non-repeatable reads, phantom reads, lost updates |
+| **Repeatable Read / Snapshot** | Dirty & non-repeatable reads | **Write Skew** (two txns read same snapshot & violate an invariant) |
+| **Serializable** | All anomalies (behaves as if run sequentially) | Highest contention / retry overhead |
+
+### Specialized Indexes & Media Pipelines (High-Frequency FAANG Prompts)
+- **Full-Text Search & Autocomplete:** Use an **Inverted Index** (Elasticsearch + BM25 scoring) for search, a **Trie** (prefix tree cached in memory/Redis) for search-as-you-type autocomplete, and **Vector Indexes (HNSW)** for semantic/AI search.
+- **Geospatial / Proximity (Uber, Yelp, DoorDash):** Convert `(lat, lng)` into **Geohash** (string prefix grid — watch out for boundary edge cases, check 8 neighbors), **Quadtree** (adaptive density tree in memory), or **Google S2 / Uber H3** hexagonal grids.
+- **Large Media Uploads (YouTube, Instagram, Google Drive):** Never proxy `100 MB` uploads through your API servers! Issue a short-lived **Pre-signed S3 URL** so clients upload directly to Object Storage (with multipart/resumable chunks), then trigger async transcoding (**HLS / DASH** adaptive bitrate) via S3 event -> Queue.
+- **OLTP vs. OLAP:** Keep live user traffic on **OLTP** (row-oriented Postgres/DynamoDB) and stream events via CDC/Kafka into a columnar **OLAP** warehouse (ClickHouse / BigQuery / Snowflake) for heavy analytics.

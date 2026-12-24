@@ -59,5 +59,5 @@ flowchart TD
 ## How to Combine Them Effortlessly
 
 - Use **Alex Xu's 4-Step rhythm** as your *conversation pacing* (check in with the interviewer after Scope and after High-Level Design).
-- Use **`RESHADED`** as your *internal spine* so you never skip Estimation, Evaluation (Failure Modes & Trade-offs), or the Distinctive Deep Dive.
+- Use **`RESHADED`** as your *internal spine* so you never skip Estimation, Evaluation (Failure Modes & Trade-offs), or the Distinctive Deep Dive. *(In live 45-min interviews, it is completely natural to sketch `S` & `A` together right before `H`, and finish with `E` Evaluation at the end — see the [45-Minute Execution Script](/notes/10-interview-leveling-and-survival-guide.md).)*
 - Switch to **`RADIO`** immediately if the prompt is a Frontend System Design question (e.g., News Feed UI, Autocomplete, Collaborative Editor).

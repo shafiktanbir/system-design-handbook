@@ -23,9 +23,30 @@ A fast, searchable personal reference for **Principal-level System Design** and 
 
 ---
 
-## Chapters
+## Reading Roadmap (Beginner -> Senior -> FAANG / MAANG)
 
-1. **[01. Core System Design Fundamentals](/notes/01-core-fundamentals.md)** — The 4 Pillars, CAP trade-offs, and the 5-stage bottleneck-driven growth progression.
-2. **[02. Standard Industry Frameworks & Mnemonics](/notes/02-interview-frameworks.md)** — Side-by-side comparison of `R-C-A-D-S-F-T`, `RESHADED`, `PEDALS`, `RADIO`, and Alex Xu's 4-Step Framework.
-3. **[03. Back-of-the-Envelope (BotE) Mental Math System](/notes/03-bote-mental-math.md)** — 3-Zero Blocks (Lakh/Crore to K/M/B), No-Zero RPS shortcuts, Storage Pairing cheat codes, and Hardware Ceilings.
-4. **[04. Worked Examples & Personal Mistake Checklist](/notes/04-worked-examples-and-traps.md)** — Common traps to avoid, 2 fully worked examples (Social Posts & URL Shortener), and 3 self-test drills with collapsible answers.
+- **Beginner / Junior (L3–L4):** Read Chapters **01 -> 05 -> 06 -> 07 -> 02 -> 03 -> 04 -> 10** (master the building blocks + BotE math + `RESHADED` flow).
+- **Senior / Staff+ (L5–L6+):** Drill Chapters **03 -> 04 -> 08 -> 09 -> 10** (master failure modes, PACELC, fencing tokens, hybrid fan-out, payment ledgers, and leading the room).
+- **15-Minute Pre-Interview Refresh:** Skim the **30-Second Cheat Sheet** above + **[Chapter 10 Warmup Checklist](/notes/10-interview-leveling-and-survival-guide.md)**.
+
+---
+
+## Complete Handbook Chapters
+
+### Part 1: Mindset, Structure & Mental Math
+1. **[01. Core System Design Fundamentals](/notes/01-core-fundamentals.md)** — The 4 Pillars, CAP trade-offs, Golden Rule, and 5-stage bottleneck progression.
+2. **[02. Standard Industry Frameworks & Mnemonics](/notes/02-interview-frameworks.md)** — `RESHADED` primary spine + comparison with Alex Xu, `PEDALS`, `RADIO`, and `R-C-A-D-S-F-T`.
+3. **[03. Back-of-the-Envelope (BotE) Mental Math System](/notes/03-bote-mental-math.md)** — 3-Zero Blocks (Lakh/Crore to K/M/B), No-Zero RPS shortcuts, Storage Pairings, and Hardware Ceilings.
+4. **[04. Worked Examples & Personal Mistake Checklist](/notes/04-worked-examples-and-traps.md)** — 4 BotE traps, Social Posts & URL Shortener walkthroughs, and 3 self-test drills.
+
+### Part 2: Core Building Blocks (Junior -> Senior)
+5. **[05. Networking, APIs & Edge Layer](/notes/05-networking-apis-and-edge.md)** — DNS, CDN, L4 vs. L7 Load Balancers, API Gateway, REST/GraphQL/gRPC, SSE vs. WebSockets, and Rate Limiting algorithms.
+6. **[06. Databases, Indexing & Storage Scaling](/notes/06-databases-and-storage.md)** — SQL vs. NoSQL decision tree, B-Tree vs. LSM-Tree, Composite/Covering Indexes, Replication Lag, Consistent Hashing, and Hot Keys.
+7. **[07. Caching, Queues & Event-Driven Systems](/notes/07-caching-and-async-systems.md)** — Cache-Aside/Write-Through/Write-Back, Stampede/Penetration/Avalanche fixes, SQS vs. Kafka, Idempotency Keys, Outbox, Saga & DLQs.
+
+### Part 3: Distributed Systems & FAANG Blueprints (Senior -> Principal)
+8. **[08. Distributed Systems, Consistency & Reliability](/notes/08-distributed-systems-and-reliability.md)** — PACELC, Consistency spectrum, Distributed Locks & Fencing Tokens, Raft consensus, Snowflake IDs, Circuit Breakers, Bulkheads & SLOs.
+9. **[09. Top 6 FAANG / MAANG Design Blueprints](/notes/09-faang-design-blueprints.md)** — URL Shortener, Distributed Rate Limiter, Hybrid News Feed, Real-Time Chat, Double-Entry Payment System, and Flash-Sale Ticket Booking.
+
+### Part 4: Interview Execution & Leveling
+10. **[10. Interview Leveling & Survival Guide](/notes/10-interview-leveling-and-survival-guide.md)** — Junior (L3) to Staff+ (L6+) expectations, 45-minute verbal script, clarifying questions, Red/Green flags, and recovery phrases.

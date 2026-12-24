@@ -35,7 +35,8 @@ Use this chapter to drill the shortcuts until they are muscle memory and to catc
 
 ### Architecture Decision Bucket
 - `2,000 peak write RPS` sits inside a **Single SQL DB Primary** ceiling (`~1,000–5,000 writes/sec`), so writes do not strictly force sharding on day one.
-- However, `40 TB/year` (`200 TB` over 5 years) will exceed a single SQL node's comfortable storage ceiling -> plan for **horizontal partitioning / sharding** by `post_id` or `user_id` + time-based archiving.
+- However, `40 TB/year` (`200 TB` logical / `~600 TB` raw with `3x` replication over 5 years) will exceed a single SQL node's comfortable storage ceiling -> plan for **horizontal partitioning / sharding** by `post_id` or `user_id` + time-based archiving.
+- *(Note on Trap 2: No read volume was given here; in a live social-feed interview, always ask for the read-to-write ratio — typically `10:1` to `100:1` — to size your Redis cache too!)*
 
 ---
 
@@ -80,7 +81,7 @@ flowchart LR
 
 ## Self-Test Drills (No Calculator Allowed!)
 
-Grab a blank piece of paper or do these purely in your head using the Chapter 3 shortcuts, then expand the answer to check your work.
+Grab a blank piece of paper or do these purely in your head using the [Chapter 3 shortcuts](/notes/03-bote-mental-math.md), then expand the answer to check your work.
 
 ### Drill 1: Real-Time Chat Messaging System
 - **Traffic:** `200M messages/day` written, `400M reads/day` (delivery + history fetches)
@@ -153,6 +154,6 @@ Grab a blank piece of paper or do these purely in your head using the Chapter 3 
 | **Yearly Storage** | `10 GB/day -> 10 × 4 = 40 -> drop one zero` | **`4 TB/year`** |
 | **Peak Egress Bandwidth** | `80,000 read RPS × 5 KB = 400,000 KB/sec` | **`400 MB/sec`** |
 
-**Architecture Decision:** `200 peak write RPS` fits comfortably on a **Single SQL DB Primary** (preserving ACID transactions for inventory consistency!). `80,000 peak read RPS` sits right at the upper ceiling of a single Redis node (`50k–100k ops/sec`), so deploy a **multi-node Redis cluster + CDN** for product pages, plus edge rate limiting and a queue for flash-sale checkout bursts.
+**Architecture Decision:** `200 peak write RPS` fits comfortably on a **Single SQL DB Primary** for *distinct* rows (preserving ACID transactions for inventory consistency!). **Flash-Sale Hot-Row Warning:** If all 200+ writes/sec race on the *same* hot SKU row, SQL row-level lock contention will still bottleneck — mitigate with a **virtual waiting room / queue**, short-TTL seat/stock holds, and optimistic locking (see [Chapter 09 Blueprint #6](/notes/09-faang-design-blueprints.md)). On the read side, `80,000 peak read RPS` sits right at the upper ceiling of a single Redis node (`50k–100k ops/sec`), so deploy a **multi-node Redis cluster + CDN** for product pages.
 
 </details>

@@ -29,7 +29,7 @@ Memorize these three constants and never deviate:
 
 | Constant | Exact Value (Ignore!) | BotE Value (Always Use) | Why |
 | :--- | :--- | :--- | :--- |
-| **Seconds per day** | ~~86,400~~ | **`100,000 seconds` (`10^5`)** | Turns daily volume into RPS by dropping 5 zeros |
+| **Seconds per day** | ~~86,400~~ | **`100,000 seconds` (`10^5`)** | Turns daily volume into RPS by dropping 5 zeros *(~14% conservative underestimate, absorbed by `3x–5x` peak)* |
 | **Days per year** | ~~365~~ | **`400 days`** | Clean multiplier with built-in ~10% safety headroom |
 | **Peak multiplier** | varies | **`3x–5x average`** (**`10x`** for flash sales / breaking news) | Systems fail at peak, not at 24-hour average |
 
@@ -90,7 +90,7 @@ TB/year = GB/day × (400 / 1,000) = GB/day × 4 / 10
 
 ---
 
-## 6. Bandwidth Formula
+## 6. Bandwidth, Bits vs. Bytes & Cache RAM Sizing
 
 ```text
 Peak Bandwidth = Peak RPS × Item Size
@@ -98,37 +98,36 @@ Peak Bandwidth = Peak RPS × Item Size
 
 - **Ingress Bandwidth** uses **Peak Write RPS × Write Payload Size**.
 - **Egress Bandwidth** uses **Peak Read RPS × Read Payload Size**.
-- Pair units cleanly:
-  - `1,000 RPS × 1 KB = 1 MB/sec`
-  - `1,000 RPS × 1 MB = 1 GB/sec`
+- **Bytes to Bits (for Network NIC sizing):** Multiply `MB/sec` or `GB/sec` by **`8`** (or **`10`** including TCP/TLS/HTTP overhead) to get `Mbps` / `Gbps` (e.g., `60 GB/sec ≈ 480–600 Gbps` -> requires a CDN, far beyond a single `10–100 Gbps` server NIC).
+- **80/20 Cache RAM Sizing Rule:** Cache the **hot 20%** of daily read data (`20% × Daily Read Data`) and compare against a single Redis node (`~25–100 GB` RAM).
+- **Storage Replication Overhead:** Remember to multiply logical storage by **`3x`** when estimating raw physical disk (for 3-way replication + indexes).
 
 ---
 
-## 7. Single-Node Hardware Ceilings (Architecture Decision Buckets)
+## 7. Single-Node Hardware Ceilings & Latency Numbers
 
 ```mermaid
 flowchart TD
-    IN["Daily Traffic Input<br/>(Millions or Billions / day)"]
-    RPS["No-Zero RPS Shortcut<br/>M/day x 10 = Avg RPS<br/>B/day x 10,000 = Avg RPS"]
-    PEAK["Peak RPS<br/>Avg RPS x 3x-5x<br/>(10x Flash Sale)"]
+    IN["Daily Traffic Input<br/>(Writes/day & Reads/day)"]
+    WRPS["Write RPS<br/>M/day x 10 x Peak"]
+    RRPS["Read RPS<br/>M/day x 10 x Peak"]
     STOR["Storage (WRITES ONLY!)<br/>1M x 1 KB = 1 GB/day<br/>GB/day x 4 / 10 = TB/year"]
-    BW["Peak Bandwidth<br/>Peak RPS x Item Size"]
 
-    W_DEC{"Peak Write RPS<br/>> 1k-5k?"}
+    W_DEC{"Peak Write RPS<br/>above 1k-5k?"}
     R_DEC{"Peak Read RPS<br/>Bucket?"}
     W_OK["Single SQL Primary OK<br/>(Do NOT shard yet!)"]
-    W_SCALE["Queue / NoSQL / Shard"]
+    W_SCALE["Async Queue / NoSQL / Shard"]
+    R_OK["Single SQL Primary /<br/>Read Replica OK"]
     R_CACHE["Add Redis Cache<br/>(50k-100k ops/sec per node)"]
     R_CDN["Redis Cluster + CDN<br/>(50k+ RPS or heavy media)"]
 
-    IN --> RPS --> PEAK
+    IN --> WRPS --> W_DEC
+    IN --> RRPS --> R_DEC
     IN --> STOR
-    PEAK --> BW
-    PEAK --> W_DEC
-    PEAK --> R_DEC
 
     W_DEC -->|"No"| W_OK
     W_DEC -->|"Yes"| W_SCALE
+    R_DEC -->|"Under 5k RPS"| R_OK
     R_DEC -->|"5k - 50k RPS"| R_CACHE
     R_DEC -->|"50k+ RPS / Media"| R_CDN
 ```
@@ -137,7 +136,18 @@ Once you have your Peak RPS, drop it into a bucket to decide what boxes you actu
 
 | Component | Single-Node Ceiling | Decision When Exceeded |
 | :--- | :--- | :--- |
-| **Single SQL DB Primary** | **`~1,000 to 5,000 writes/sec`** | Add async write buffering (Queue), switch to write-optimized NoSQL, or Shard |
-| **Single In-Memory Cache (Redis)** | **`~50,000 to 100,000 ops/sec`** | Add Redis Cluster / horizontal cache sharding + CDN at the edge |
+| **Single SQL DB Primary** *(durable OLTP with indexes)* | **`~1,000 to 5,000 writes/sec`** | Add async write buffering (Queue), switch to write-optimized NoSQL, or Shard |
+| **Indexed SQL Read Replica** | **`~5,000 to 20,000 reads/sec`** | Add Redis cache or more read replicas |
+| **Single In-Memory Cache (Redis)** | **`~50,000 to 100,000 ops/sec`** (`25–100 GB` RAM) | Add Redis Cluster / horizontal cache sharding + CDN at the edge |
+| **Stateless App Server** | **`~500 to 2,000 RPS`** (CPU/IO dependent) | Scale horizontally behind a Load Balancer |
+
+### Essential Latency Numbers Every Engineer Should Know
+| Operation | Typical Latency |
+| :--- | :--- |
+| L1/L2 Cache / RAM access | `~1–100 ns` |
+| NVMe SSD random read | `~0.1 ms` |
+| Redis / Same-DC network round trip | `~0.5–1 ms` |
+| Remote SQL query (indexed, same DC) / HDD seek | `~5–50 ms` |
+| Cross-region / Cross-continent RTT (US <-> EU/Asia) | `~50–150 ms` |
 
 > **Remember:** If your Peak Write RPS is `300`, a single SQL primary handles it effortlessly — **do not shard it!** If your Peak Read RPS is `15,000`, a single SQL DB will struggle, while a **single Redis node** (`50k–100k ops/sec`) absorbs it with massive headroom.
