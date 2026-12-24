@@ -8,7 +8,7 @@
 
 Imagine you tap a photo on **Instagram** or order food on **Uber Eats**. Behind the scenes, your app works just like a **busy restaurant** *(click the picture to zoom in full-screen)*:
 
-![How an App Works: The Restaurant Analogy](assets/00-restaurant-app-flow.jpg)
+![How an App Works: The Restaurant Analogy](../assets/00-restaurant-app-flow.jpg)
 
 ---
 
@@ -35,7 +35,7 @@ Imagine you tap a photo on **Instagram** or order food on **Uber Eats**. Behind 
 
 Almost every beginner confuses **Replication** and **Sharding**. Never mix them up again — look at the difference *(click to zoom full-screen)*:
 
-![Replication vs. Sharding Visual Guide](assets/00-replication-vs-sharding.jpg)
+![Replication vs. Sharding Visual Guide](../assets/00-replication-vs-sharding.jpg)
 
 ### Why We Use Replication ("Photocopying")
 1. **Survive Crashes (High Availability):** If your Primary DB hardware catches fire at 3 AM, Read Replica 1 gets promoted to Primary so your app stays online.
