@@ -75,6 +75,19 @@ An index is a sorted lookup structure (usually a B-Tree) that turns a slow `O(N)
 | **Multi-Leader** | Multiple primaries accept writes (e.g., US + EU regions). | Low write latency across continents | **Write conflicts** (two users edit the same row simultaneously) — hard to resolve. |
 | **Leaderless (Dynamo / Cassandra)** | Client writes to `W` nodes, reads from `R` nodes out of `N` replicas. | Ultra-high availability (`W + R > N` gives **quorum overlap**, reducing stale reads — though not full linearizability) | Sloppy quorums, clock-skew LWW lost updates, hinted handoff, read repair complexity. |
 
+### How Many Replicas Should You Run? (Production Numbers)
+- **Minimum for HA (Failover):** `2` nodes (`1 Primary + 1 Standby` in a second AZ — e.g., AWS RDS Multi-AZ).
+- **Standard Production Default (`N = 3`):** **`1 Primary + 2 Replicas`** across **3 Availability Zones (AZs)** — survives an entire AZ outage and allows quorum voting (`2/3`).
+- **High-Read Scaling:** Add **Read Replicas** (`2, 3, 5+`) as Read RPS grows (`~5k–20k reads/s` per indexed SQL replica), **after** putting Redis in front of hot keys.
+
+### Real-World Industry Guide: Which Topology Should You Pick?
+
+| Replication Topology | Real-World Companies & Use Cases | When YOU Should Choose It |
+| :--- | :--- | :--- |
+| **Single-Leader** *(Default — 90% of apps)* | **Stripe, Shopify, GitHub, Banking, SaaS** *(PostgreSQL / MySQL / AWS RDS)* | **Your default choice** for almost every app and interview. Zero write conflicts; use *sync* replication to 1 standby for payments (`RPO = 0`) and *async* to read replicas for speed. |
+| **Multi-Leader** | **Google Docs, Notion, Calendars, Offline-first mobile apps** | Only when users across continents (or offline devices) **must** write locally with low latency and you can handle conflict resolution (CRDTs / LWW). |
+| **Leaderless** | **Amazon Cart, Netflix Viewing History, Discord / WhatsApp Chat** *(Cassandra / ScyllaDB / DynamoDB)* | When **always-on write availability** and massive write throughput (`10k+ writes/s`) matter more than strict ACID transactions. |
+
 ---
 
 ## 5. Partitioning & Sharding (Scale DB Last!)
