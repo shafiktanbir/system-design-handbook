@@ -116,3 +116,16 @@ Protect your backend from spikes, DDoS, and noisy neighbors by enforcing limits 
 | **OAuth 2.0 / OIDC** | Use **OAuth 2.0** for delegated authorization (scoped access tokens) and **OIDC** for authentication (ID tokens / SSO). |
 | **TLS vs. mTLS** | Terminate **TLS** at the Edge/LB for external clients; use **mTLS** (mutual TLS, e.g., Istio/Envoy) for zero-trust internal microservice-to-microservice calls. |
 | **Defense in Depth** | **WAF + DDoS** protection at CDN/Edge, **RBAC/ABAC** authorization checks on every endpoint, encryption at rest (KMS), and never store raw secrets or PAN card numbers (use PSP tokenization). |
+
+---
+
+## 8. Real-World Industry Combos ("Use X Together With Y")
+
+Juniors often know individual tools, but interviewers test **which tools belong together in production** and **what trade-off you accept**:
+
+| Real-World Stack | Companies Using It | Why These Tools Pair Together | Trade-Off |
+| :--- | :--- | :--- | :--- |
+| **Route 53 (DNS) + CloudFront/Cloudflare (CDN) + S3** | **Netflix, Instagram, Airbnb** | CDN absorbs `95–99%` of image/video egress and shields S3 origin from DDoS at global edge PoPs. | Cache invalidation lag when overwriting files (fix: use versioned filenames like `img_v2.jpg`). |
+| **L4 LB (AWS NLB) + L7 API Gateway (Envoy / Kong) + Redis Rate Limiter** | **Uber, Stripe, Lyft** | L4 absorbs raw TCP spikes at wire speed; L7 handles JWT auth, path routing, and atomic Redis Lua rate limits (`HTTP 429`). | Extra network hop (`+1–2ms`) and Redis becomes a critical edge dependency (must decide Fail-Open vs. Fail-Closed). |
+| **REST/GraphQL (External) + gRPC (Internal Microservices)** | **Netflix, Google, DoorDash** | Browsers/mobile love human-readable JSON (REST/GraphQL); internal high-RPS service calls use binary **gRPC + Protobuf** for 5x lower CPU/bandwidth. | Maintaining `.proto` schemas + API Gateway translation layer. |
+| **SSE (1-Way) vs. WebSockets (2-Way) + Redis Pub/Sub** | **ChatGPT (SSE), WhatsApp/Slack (WS)** | Use **SSE** for AI token streaming/live scores (simpler HTTP); use **WebSockets + Redis Pub/Sub** for 2-way chat across multiple gateway servers. | WebSockets are stateful (harder to auto-scale/drain during deploys than stateless HTTP). |

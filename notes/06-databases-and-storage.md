@@ -138,10 +138,13 @@ flowchart TD
 - If you shard with `hash(user_id) % 4`, adding a 5th server (`% 5`) forces **~80% of keys to move**!
 - **Consistent Hashing** places servers and keys on a virtual hash ring (`0` to `2^32 - 1`). Adding/removing a node only moves **`1/N`** of keys. Use **Virtual Nodes (vnodes)** so load stays evenly balanced across machines.
 
-### Classic Sharding Trade-Offs & Traps (Always Mention in Interviews!)
-1. **Hot Keys / Celebrity Problem:** Sharding tweets by `user_id` melts the single shard hosting a celebrity with 100M followers. **Fix:** Append a random salt/suffix (`celebrity_id_0..9`) or serve celebrity reads from a dedicated cache tier.
-2. **Cross-Shard Joins & Transactions:** SQL `JOIN`s and ACID transactions across two different servers are slow and fragile. **Fix:** Pick a shard key that keeps related data together (e.g., shard e-commerce by `user_id` so a user's profile + orders live on the **same shard**), or denormalize/use Sagas.
-3. **Resharding Pain:** Moving live data from 4 shards to 8 shards requires dual-writes, background backfill, and careful cutover (tools like **Vitess** automate this).
+### Classic Sharding Trade-Offs & Traps (Why They Happen, How to Fix & Trade-Offs)
+
+| Trap | Why It Happens | Exact Fix & Architecture | The Trade-Off You Pay |
+| :--- | :--- | :--- | :--- |
+| **1. Hot Keys / Celebrity Problem** | Sharding by `user_id` sends all `50k req/s` for a celebrity (`id=999`) to **1 single shard**, melting it at 100% CPU while other shards sit at 5%. | **Writes (Key Salting):** Append random `0..9` (`999_0..9`) so writes spread across 10 shards (`5k/s` each). **Reads:** Serve celebrity profile/posts from **Redis + CDN** (0 DB hits). | Reading the total count now needs a **scatter-gather** (read all 10 salted keys and sum them) + extra logic to detect celebrity IDs. |
+| **2. Cross-Shard Joins & Transactions** | `users` lives on Shard 1 and `orders` lives on Shard 3 — Shard 1 cannot see Shard 3's disk, so network joins are painfully slow. | **1. Co-location (Best):** Shard **both** `users` & `orders` by `user_id` so Alice's data lives on the same shard. **2. Denormalize:** Copy `user_name` into `orders`. **3. App-layer join.** | Denormalized fields can go **stale** (need async sync); co-locating by `user_id` means lookup by `order_id` alone requires scatter-gather (unless `shard_id` is embedded in `order_id`). |
+| **3. Live Resharding (4 -> 8 Shards)** | Shards hit 85% disk — you must split them with **zero downtime** and **zero lost live writes**. | **4-Step CDC Pipeline (Vitess / Stripe):** 1. Provision new shards -> 2. Stream old + live rows via **WAL/CDC** (`VReplication`) -> 3. Shadow-read verify (`0%` diff) -> 4. Flip router & retire old shard. | Temporarily **doubles DB & network costs**, takes days/weeks of careful SRE ops, and naive app-level dual-writes risk silent data drift. |
 
 ### Real-World Production DB Setups (How Companies Wire Them & Why)
 

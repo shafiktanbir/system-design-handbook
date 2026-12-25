@@ -90,3 +90,14 @@ Auto-increment SQL `id` breaks when you shard across multiple databases. Use a *
 | **Active-Passive vs. Active-Active** | **Active-Passive:** Simpler consistency (1 primary region + warm standby); beware **DNS TTL failover lag**. **Active-Active:** Lowest global latency across regions, but requires conflict resolution (CRDTs / LWW) or home-region pinning (also satisfies **GDPR data residency**). |
 | **Zero-Downtime DB Migrations (Expand-and-Contract)** | Never run a destructive `ALTER TABLE RENAME/DROP` on a live table! **1. Expand:** Add new column/table + dual-write. **2. Backfill:** Migrate old rows in throttled batches. **3. Switch reads** (canary/shadow verify). **4. Contract:** Drop old column after old code is gone. |
 | **Safe Rollouts** | Use **Blue-Green** or **Canary** (`1% -> 10% -> 50% -> 100%`) deploys gated on automated P99 latency & error-rate rollback alarms. |
+
+---
+
+## 7. Real-World Industry Distributed Combos ("Use X Together With Y")
+
+| Real-World Stack | Companies Using It | Why These Tools Pair Together | Trade-Off |
+| :--- | :--- | :--- | :--- |
+| **etcd (Raft) / ZooKeeper (ZAB) + Fencing Tokens + Storage Check** | **Kubernetes, Kafka (KRaft), HBase** | Guarantees **only 1 active leader** at a time and stops a slow/GC-paused old leader from corrupting storage after its lease expires. | Consensus quorum (`3` or `5` nodes) adds write latency and cannot exceed ~10k writes/s — use ONLY for metadata/locks, never bulk app data! |
+| **Snowflake / UUIDv7 + Sharded DBs** | **Discord, Twitter/X, Instagram** | Generates globally unique, time-sortable IDs across 1,000+ servers with **zero central DB bottleneck**. | Snowflake requires monitoring NTP clock skew; UUIDv7 uses 16 bytes vs. 8 bytes (`BIGINT`). |
+| **Timeouts + Retries (Jitter) + Circuit Breaker + Bulkheads + Fallback** | **Netflix, Amazon, Uber** | Prevents 1 slow downstream microservice (e.g., Reviews) from exhausting all threads and crashing the whole Checkout page. | Requires tuning thresholds carefully (too aggressive = false trips; too loose = cascading outage). |
+| **Prometheus (Metrics) + OpenTelemetry (Traces) + SLO Error Budgets** | **Google SRE, Datadog, Cloudflare** | Metrics alert on P99/5xx spikes immediately; Traces pinpoint *which* microservice caused the delay; Error Budgets govern release velocity. | High-cardinality labels/traces can get expensive (fix: head/tail sampling at `1–5%` for healthy traffic, `100%` for errors). |

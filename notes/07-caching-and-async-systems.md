@@ -78,3 +78,14 @@ flowchart TD
 3. **Transactional Outbox Pattern:** Never do `DB.commit()` followed by `Kafka.publish()` naively — if the server crashes in between, the event is lost forever. Instead, write the event to an `outbox` table **inside the same DB transaction**, and have a relay/CDC worker (e.g., Debezium) publish it to Kafka. *(Outbox delivery is still at-least-once, so downstream consumers MUST be idempotent!)*
 4. **Dead Letter Queue (DLQ):** After `N` retries with exponential backoff + jitter, move poison-pill messages to a DLQ and fire an alert so one bad payload never blocks the entire queue. *(Note: moving failed records to a retry queue can break per-partition ordering.)*
 5. **Saga Pattern:** For multi-service workflows (e.g., Reserve Inventory -> Charge Card -> Ship Order) where distributed 2PC locks are too slow, run local transactions per service (**Orchestration** via a central coordinator or **Choreography** via events) and execute **compensating transactions** (refund / release stock) if a downstream step fails.
+
+---
+
+## 5. Real-World Industry Combos ("Use X Together With Y")
+
+| Real-World Stack | Companies Using It | What Problem It Solves Together | Trade-Off |
+| :--- | :--- | :--- | :--- |
+| **Redis (Cache-Aside) + Singleflight + TTL Jitter + SQL Read Replicas** | **Amazon, Instagram, Twitter/X** | Redis serves hot 20% in `<1ms`; Singleflight stops 1-key stampedes; TTL jitter stops avalanches; SQL Read Replicas absorb long-tail cold misses. | Eventual staleness until cache invalidation/TTL expires; extra moving parts to monitor. |
+| **PostgreSQL + Transactional Outbox (Debezium CDC) + Kafka + Idempotent Consumers** | **Stripe, Uber, LinkedIn, DoorDash** | Guarantees **zero lost events** between DB commit and Kafka publish; consumers safely handle duplicate deliveries using DB idempotency keys. | Slight async delay (`50–500ms`) vs. synchronous calls; requires running Debezium/CDC connectors. |
+| **API Server -> AWS SQS (Priority Queues) -> Auto-Scaling Workers + DLQ** | **Shopify, Notion, SaaS Apps** | Offloads slow tasks (emails, PDFs, webhooks, video transcoding) so HTTP APIs reply in `<50ms`; poison pills isolate in DLQ instead of blocking healthy jobs. | User doesn't get immediate result (needs `202 Accepted` + polling/webhook/notification). |
+| **Bloom Filter + Redis Null-Caching + DB** | **Medium, Pinterest, Google Bigtable** | Blocks attackers/bots querying millions of non-existent IDs (`id=-999`) from ever reaching the database. | Standard Bloom filters can't delete keys and have small false-positive rate (~1%). |
